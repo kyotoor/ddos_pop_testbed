@@ -56,7 +56,7 @@ def dict_to_list(data_dict) -> list:
 
 if __name__ == "__main__":
     netflow_window = 1
-    stop_time = 60*10
+    stop_time = 60 * 10
     network_interface = "enp0s31f6"
     data_dict = main()
     

@@ -5,11 +5,11 @@ import socket
 
 def main() -> None:
     # normal traffic start
-        # data collection start
-        # data collection end
+        # data collection start DONE!
+        # data collection end DONE!
         
-        # detetion model start
-        # detection model end
+        # detection model creation start DONE!
+        # detection model creation end DONE!
         
         # attack traffic start
             # AS priority model start
