@@ -29,9 +29,14 @@ do
     echo "$PRIVATE_IP"
 
     ssh -i ~/.ssh/naist/id_rsa ryosuke@$IP "
-        sudo apt update
-        sudo apt upgrade -y
-        sudo apt install hping3 -y
+        # sudo apt update
+        # sudo apt upgrade -y
+        # sudo apt install hping3 -y
+
         sudo ip addr add ${PRIVATE_IP}/24 dev eth0
-    "
+        # sudo apt install python3-scapy
+    "    
 done
+
+# Set private IP address for the target machine
+sudo ip addr add 192.168.100.109/24 dev enp0s31f6
