@@ -17,11 +17,12 @@ profile = [
     500,
 ]
 
-INTERVAL = 10
+INTERVAL = 2
+TOTAL_DURATION = 20
 
 start_time = time.time()
 
-while True:
+while time.time() - start_time < TOTAL_DURATION:
 
     elapsed = time.time() - start_time
 
@@ -46,7 +47,7 @@ while True:
     rate = max(1, int(rate))
 
     pkt = (
-        IP(src=RandIP(), dst=TARGET_IP)
+        IP(dst=TARGET_IP)
         / TCP(
             sport=RandShort(),
             dport=TARGET_PORT,
@@ -54,7 +55,7 @@ while True:
         )
     )
 
-    send(pkt, count=rate, verbose=False)
+    send(pkt, count = rate, verbose = False)
 
     print(
         f"{elapsed:6.1f}s | "
