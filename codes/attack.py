@@ -17,8 +17,8 @@ profile = [
     500,
 ]
 
-INTERVAL = 2
-TOTAL_DURATION = 20
+INTERVAL = 5
+TOTAL_DURATION = 100
 
 start_time = time.time()
 

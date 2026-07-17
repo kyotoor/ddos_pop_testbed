@@ -15,8 +15,8 @@ packet_count = {
     "192.168.100.108": 0,
 }
 
-INTERVAL = 2  # seconds
-END = 10
+INTERVAL = 5  # seconds
+END = 100
 
 os.makedirs("./results", exist_ok = True)
 
