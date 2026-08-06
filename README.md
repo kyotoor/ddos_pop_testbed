@@ -12,6 +12,29 @@ uv run main.py
 bash command_normal.sh
 # Start collectiong benign traffic 
 uv run data_collection.py
+```
+1. Get the python script from MIWILab http://www.fukuda-lab.org/mawilab/documentation.html#labels
+1. Get the label dataset form MIWILab dataset http://www.fukuda-lab.org/mawilab/v1.1/2024/11/19/20241119.html
+1. Get the data from MIWI Dataset https://mawi.wide.ad.jp/mawi/samplepoint-F/2024/202412011400.html
+1. Convert it to csv file 
+
+```bash
+cd data
+wget https://mawi.wide.ad.jp/mawi/samplepoint-F/2024/202411191400.pcap.gz
+wget http://www.fukuda-lab.org/mawilab/v1.1/2024/11/19/20241119_anomalous_suspicious.csv
+wget http://www.fukuda-lab.org/mawilab/v1.1/2024/11/19/20241119_notice.csv
+gunzip 202411191400.pcap.gzgunzip 
+rm 202411191400.pcap.gz
+```
+
+
+
+
+
+
+
+
+
 # Building the detection model
 uv run netflow_detection_model_creation.py
 uv run packet_detection_model_creation.py
