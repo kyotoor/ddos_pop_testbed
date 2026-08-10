@@ -1,0 +1,39 @@
+import os
+
+
+# Directory
+DATA_DIR = "data/"
+ORIGINAL_DIR = "data/original/"
+
+OUTPUT_DIR = "output/"
+PCAP_DIR = "output/pcap/"
+CSV_DIR = "output/csv/"
+DETECTION_MODEL_DIR = "output/detection_model/"
+
+if not os.path.exists(DATA_DIR):
+    os.makedirs(DATA_DIR)
+if not os.path.exists(ORIGINAL_DIR):
+    os.makedirs(ORIGINAL_DIR)
+if not os.path.exists(OUTPUT_DIR):
+    os.makedirs(OUTPUT_DIR)
+if not os.path.exists(PCAP_DIR):
+    os.makedirs(PCAP_DIR)
+if not os.path.exists(CSV_DIR):
+    os.makedirs(CSV_DIR)
+if not os.path.exists(DETECTION_MODEL_DIR):
+    os.makedirs(DETECTION_MODEL_DIR)
+
+# Files input
+CSV_FILE_SUSPICIOUS = ORIGINAL_DIR + "20241119_anomalous_suspicious.csv"
+CSV_FILE_NOTICE = ORIGINAL_DIR + "20241119_notice.csv"
+PCAP_FILE_INPUT = ORIGINAL_DIR + "202411191400.pcap"
+
+# Files output
+PCAP_FILE_OUTPUT = PCAP_DIR + "benign_only.pcap"
+CSV_FILE_SNIFF_OUTPUT = CSV_DIR + "benign_only_flow_sniff.csv"
+
+# Variables
+NETFLOW_WINDOW_LIST = [0.001, 0.002, 0.003, 0.004, 0.005, 0.010, 0.015, 0.016, 0.017, 0.018]
+NETFLOW_WINDOW = 0.05
+STOP_TIME = 10
+NETWORK_INTERFACE = "enp0s31f6"

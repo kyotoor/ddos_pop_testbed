@@ -1,6 +1,37 @@
 # DDoS attack testbed at PoP of CDN
 In this project, I will create DDoS attack and mitigation testbed. PoC (Proof of Concept) of my proposal reagarding mitigaion at PoP of CDN.
 
+## Requirements and Environment
+- Python environment
+
+## Benign dataset preparation
+To make the anomaly-based detection algorithm, we need to collect the benign pcap files. We use MIWI dataset from WIDE project, Japan.
+
+1. Get the label dataset form MIWILab dataset http://www.fukuda-lab.org/mawilab/v1.1/2024/11/19/20241119.html
+1. Get the data from MIWI Dataset https://mawi.wide.ad.jp/mawi/samplepoint-F/2024/202412011400.html
+1. Convert it to csv file 
+
+```bash
+wget -P data/original/ https://mawi.wide.ad.jp/mawi/samplepoint-F/2024/202411191400.pcap.gz
+wget -P data/original/http://www.fukuda-lab.org/mawilab/v1.1/2024/11/19/20241119_anomalous_suspicious.csv
+wget -P data/original/ http://www.fukuda-lab.org/mawilab/v1.1/2024/11/19/20241119_notice.csv
+gunzip data/original/202411191400.pcap.gzgunzip 
+rm data/original/202411191400.pcap.gz
+uv run codes/benign_packets_filtering.py
+```
+
+## Preprocess for making detection model
+```bash
+uv run codes/flows_collection_pcap.py
+```
+
+## Create 
+```bash
+uv run codes/
+```
+
+
+<!--
 ## System RUN
 ```bash
 uv run main.py
@@ -79,3 +110,4 @@ Install Raspberry Pi OS
 163.221.52.146
 163.221.52.141
 
+-->

@@ -23,7 +23,7 @@ class PacketInfo:
     #udp_checksum: Optional[int]
 
 # TCP, UDPのみでOKやと思われる．Layer3/4のプロトコルを指定してもいいかも．ICMP
-def process_packets(my_ip,flows, packet) -> None:
+def process_packets(my_ip, flows, packet) -> None:
     # IPパケットの取得
     if IP not in packet: 
         return None
