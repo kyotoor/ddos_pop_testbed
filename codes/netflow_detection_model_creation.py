@@ -2,11 +2,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 import pandas as pd
 import os
-
-# Data allocation
-data_path = './data/data.csv'
-data_pd = pd.read_csv(data_path)
-data_np = data_pd.to_numpy()
+import config
 
 # Normalize data
 def normalize_data(data):
@@ -40,30 +36,33 @@ def covariance(tam):
     cov = np.cov(tam, ddof = 1)
     return cov
 
-# Training phase
-data_normalized, mean, std = normalize_data(data_np)
-coordinate, cov_length = coordinate_data(data_normalized)
-tam_data = tam_lower(data_normalized)
-cov = np.cov(tam_data, rowvar = False)
+# Data allocation
+for i in range(0, len(config.NETFLOW_WINDOW_LIST), 1):
+    data_path = config.CSV_DIR + f"benign_only_flow_pcap_{config.NETFLOW_WINDOW_LIST[i]}.csv"
+    data_pd = pd.read_csv(data_path)
+    data_np = data_pd.to_numpy()
 
-profile_average = np.mean(tam_data, axis = 0)
+    # Training phase
+    data_normalized, mean, std = normalize_data(data_np)
+    coordinate, cov_length = coordinate_data(data_normalized)
+    tam_data = tam_lower(data_normalized)
+    cov = np.cov(tam_data, rowvar = False)
 
-md_normal = []
+    profile_average = np.mean(tam_data, axis = 0)
 
-for i in range(0, tam_data.shape[0], 1):
-    diff = tam_data[i] - profile_average
-    diff = np.expand_dims(diff, axis = 1)
-    md = np.sqrt(diff.T @ np.linalg.pinv(cov) @ diff)
-    md_normal.append(md[0][0])
+    md_normal = []
 
+    for i in range(0, tam_data.shape[0], 1):
+        diff = tam_data[i] - profile_average
+        diff = np.expand_dims(diff, axis = 1)
+        md = np.sqrt(diff.T @ np.linalg.pinv(cov) @ diff)
+        md_normal.append(md[0][0])
 
-plt.hist(md_normal, bins = 200)
-plt.xlabel("Mahalanobis Distance")
-plt.ylabel("Frequency")
-plt.title("Distribution of Mahalanobis Distance for Normal Data")
-plt.show() 
+    plt.hist(md_normal, bins = 200)
+    plt.xlabel("Mahalanobis Distance")
+    plt.ylabel("Frequency")
+    plt.title("Distribution of Mahalanobis Distance for Benign Samples")
+    plt.savefig(config.RESULTS_DIR + "md_histogram" + str(config.NETFLOW_WINDOW_LIST[i]) + ".png")
 
-if not os.path.exists("results"):
-    os.makedirs("results")
-
-plt.savefig("results/md_histogram.png")
+    np.save(config.DETECTION_MODEL_DIR + f"mean_{config.NETFLOW_WINDOW_LIST[i]}.npy", profile_average)
+    np.save(config.DETECTION_MODEL_DIR + f"cov_{config.NETFLOW_WINDOW_LIST[i]}.npy", cov)

@@ -55,10 +55,8 @@ def dict_to_list(data_dict) -> list:
         for flow in data_record:
             record = [
                 flow["tcp_flags"],
-                flow["in_bytes"],
-                flow["out_bytes"],
-                flow["in_pkts"],
-                flow["out_pkts"],
+                flow["bytes"],
+                flow["pkts"],
                 flow["flow_duration"]
             ]
             records.append(record)
@@ -79,10 +77,8 @@ if __name__ == "__main__":
             data_list,
             columns = [
                 "tcp_flags",
-                "in_bytes",
-                "out_bytes",
-                "in_pkts",
-                "out_pkts",
+                "bytes",
+                "pkts",
                 "flow_duration"
             ]
         )

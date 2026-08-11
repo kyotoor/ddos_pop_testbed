@@ -1,6 +1,5 @@
 import os
 
-
 # Directory
 DATA_DIR = "data/"
 ORIGINAL_DIR = "data/original/"
@@ -9,6 +8,8 @@ OUTPUT_DIR = "output/"
 PCAP_DIR = "output/pcap/"
 CSV_DIR = "output/csv/"
 DETECTION_MODEL_DIR = "output/detection_model/"
+
+RESULTS_DIR = "results/"
 
 if not os.path.exists(DATA_DIR):
     os.makedirs(DATA_DIR)
@@ -22,6 +23,8 @@ if not os.path.exists(CSV_DIR):
     os.makedirs(CSV_DIR)
 if not os.path.exists(DETECTION_MODEL_DIR):
     os.makedirs(DETECTION_MODEL_DIR)
+if not os.path.exists(RESULTS_DIR):
+    os.makedirs(RESULTS_DIR)
 
 # Files input
 CSV_FILE_SUSPICIOUS = ORIGINAL_DIR + "20241119_anomalous_suspicious.csv"

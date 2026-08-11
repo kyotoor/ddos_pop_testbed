@@ -2,7 +2,11 @@
 In this project, I will create DDoS attack and mitigation testbed. PoC (Proof of Concept) of my proposal reagarding mitigaion at PoP of CDN.
 
 ## Requirements and Environment
-- Python environment
+```bash
+git clone https://github.com/kyotoor/ddos_pop_testbed.git
+uv venv --python "$(cat .python-version)"
+uv sync --frozen
+```
 
 ## Benign dataset preparation
 To make the anomaly-based detection algorithm, we need to collect the benign pcap files. We use MIWI dataset from WIDE project, Japan.
@@ -27,7 +31,7 @@ uv run codes/flows_collection_pcap.py
 
 ## Create 
 ```bash
-uv run codes/
+uv run codes/netflow_detection_model_creation.py
 ```
 
 
