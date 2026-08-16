@@ -7,7 +7,7 @@ wheels/
 *.egg-info
 data/
 output/
-
+results/
 
 # Virtual environments
 .venv
