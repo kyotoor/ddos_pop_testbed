@@ -20,13 +20,15 @@ for i in range(0, len(config.NETFLOW_WINDOW_LIST), 1):
     profile_average = np.mean(tam_data, axis = 0)
 
     md_normal = []
+
+    # For TEST calculating Mahalanobis distance for benign samples
     #md_normal_test = []
 
     #for j in range(0, tam_data.shape[0], 1):
     #    diff = tam_data[j] - profile_average
     #    diff = np.expand_dims(diff, axis = 1)
     #    md = np.sqrt(diff.T @ np.linalg.pinv(cov) @ diff)
-    #    md_normal.append(md[0][0])
+    #    md_normal_test.append(md[0][0])
 
     diff = tam_data - profile_average
     temp = diff @ np.linalg.pinv(cov)

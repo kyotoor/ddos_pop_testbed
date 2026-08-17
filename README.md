@@ -1,5 +1,7 @@
-# DDoS attack testbed at PoP of CDN
+# DDoS attack testbed at PoP of CDN [^1]
 In this project, I will create DDoS attack and mitigation testbed. PoC (Proof of Concept) of my proposal reagarding mitigaion at PoP of CDN.
+
+[^1]: Education and Research Purpose only.
 
 ## Requirements and Environment
 ```bash

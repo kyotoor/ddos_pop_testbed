@@ -5,11 +5,13 @@ import packets_to_flows as packets
 import pandas as pd
 import os
 import config
-import detection_flows
+import flows_detection
 import threading
+import psutil
 import numpy as np
 
 def main():
+    proc = psutil.Process(os.getpid())
     start_time = time.time()
     flows_dict = {}
     hostname = socket.gethostname()
@@ -17,7 +19,7 @@ def main():
     lock = threading.Lock()
     pred_list = []
 
-    cov, mean, std, tam, sigma = detection_flows.load_model(config.NETFLOW_WINDOW)
+    cov, mean, std, tam, sigma = flows_detection.load_model(config.NETFLOW_WINDOW)
 
     def packet_handler(packet):
         with lock:
@@ -30,6 +32,10 @@ def main():
         store = False
         )
 
+    start_time_burden = time.perf_counter()
+    start_mem = proc.memory_info().rss / (1024 * 1024)
+    proc.cpu_percent(interval = None)
+    
     sniffer.start()
 
     while True:
@@ -41,7 +47,7 @@ def main():
         current_flows = list(flows_dict.values())
        
         if current_flows:
-            pred = detection_flows.detection_flows\
+            pred = flows_detection.detection_flows\
             (cov, mean, std, tam, sigma, pd.DataFrame(current_flows))
             pred_list.extend(pred)
         
@@ -51,15 +57,24 @@ def main():
             break
 
     sniffer.stop()
+
+    end_time_burden = time.perf_counter()
+    end_mem = proc.memory_info().rss / (1024 * 1024)
+    cpu_usage = proc.cpu_percent(interval = None)
     
     # Calculate the detection score
     pred_array = np.array(pred_list, dtype = np.int8)
     true_array = np.zeros_like(pred_array, dtype = np.int8)
-    detection_flows.accuracy(pred_array, true_array)
+    flows_detection.accuracy(pred_array, true_array)
 
-    # Calculate the CPU usage
-    
-    # Calculate the memory usage
+    # Calculate the CPU usage and the memory usage
+    elapsed_time = end_time_burden - start_time_burden
+    mem_difference = end_mem - start_mem
+
+    print("\n--- CPU and Memory Usage ---")
+    print(f"Time: {elapsed_time:.4f} seconds")
+    print(f"Memory Change: {mem_difference:+.4f} MB (End: {end_mem:.4f} MB)")
+    print(f"Average CPU Usage: {cpu_usage:.4f}%")
 
 
 if __name__ == "__main__":

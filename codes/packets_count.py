@@ -3,6 +3,7 @@ import time
 from datetime import datetime
 import os
 import pickle
+import config
 
 packet_count = {
     "192.168.100.101": 0,
@@ -15,12 +16,7 @@ packet_count = {
     "192.168.100.108": 0,
 }
 
-INTERVAL = 5  # seconds
-END = 100
-
-os.makedirs("./results", exist_ok = True)
-
-output_path = "./results/packet_count_history.pkl"
+output_path = config.PACKET_COUNT_HISTORY_OUTPUT
 
 def save_history(history, output_path):
     with open(output_path, "wb") as file:
@@ -36,13 +32,13 @@ def packet_handler(packet):
 history = []
 
 start_time = time.time()
-end_time = start_time + END
+end_time = start_time + config.END
 
 while time.time() < end_time:
     remaining = end_time - time.time()
     
-    if remaining > INTERVAL:
-        timeout = INTERVAL
+    if remaining > config.INTERVAL:
+        timeout = config.INTERVAL
     else:
         timeout = remaining
     

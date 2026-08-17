@@ -1,12 +1,11 @@
 import pickle
 import os
 import matplotlib.pyplot as plt
+import config
 
-os.makedirs("./results", exist_ok = True)
+output_path = config.PACKET_COUNT_HISTOGRAM_OUTPUT
 
-output_path = "./results/packets_count_histogram.png"
-
-with open("./results/packet_count_history.pkl", "rb") as file:
+with open(config.PACKET_COUNT_HISTORY_OUTPUT, "rb") as file:
     history = pickle.load(file)
 
 ip_addresses = list(history[0]["counts"].keys()) if history else []

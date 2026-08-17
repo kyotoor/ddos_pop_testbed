@@ -73,6 +73,7 @@ def accuracy(pred, true):
     report = classification_report(true, pred, output_dict = True)
     report = pd.DataFrame(report).transpose()
     report.to_csv(config.DETECTION_RATE_OUTPUT, index = True)
+    print("\n--- Detection Rate ---")
     print(report)
 
     cm = confusion_matrix(true, pred)
