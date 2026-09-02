@@ -1,12 +1,12 @@
 IP_LIST=(
-    "163.221.52.166"
-    "163.221.52.132"
-    "163.221.52.181"
-    "163.221.52.140"
-    "163.221.52.184"
-    "163.221.52.145"
-    "163.221.52.146"
-    "163.221.52.141"
+    "163.221.52.201"
+    "163.221.52.202"
+    "163.221.52.203"
+    "163.221.52.204"
+    "163.221.52.205"
+    "163.221.52.206"
+    "163.221.52.207"
+    "163.221.52.208"
 )
 
 PRIVATE_IP_LIST=(
@@ -28,7 +28,7 @@ do
     echo "$IP"
     echo "$PRIVATE_IP"
 
-    ssh -i ~/.ssh/naist/id_rsa ryosuke@$IP "
+    ssh -i /home/ryosuke/.ssh/naist/id_rsa ryosuke@$IP "
         # sudo apt update
         # sudo apt upgrade -y
         # sudo apt install hping3 -y
