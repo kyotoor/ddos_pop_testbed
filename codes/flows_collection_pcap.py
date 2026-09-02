@@ -32,7 +32,7 @@ def main() -> list:
                 window_start = packet_time
 
             # Important Processing Function
-            packets.process_packets(my_ip, flows_dict, packet)
+            packets.process_packets(my_ip, flows_dict, informpacket)
 
             if packet_time - window_start >= netflow_window:
 
