@@ -1,6 +1,5 @@
 from scapy.all import *
 import time
-import socket
 
 @dataclass
 class PacketInfo:
@@ -23,26 +22,19 @@ class PacketInfo:
     #udp_checksum: Optional[int]
 
 # TCP, UDPのみでOKやと思われる．Layer3/4のプロトコルを指定してもいいかも．ICMP
-def process_packets(my_ip, flows, packet) -> None:
-    # IPパケットの取得
+def process_packets(flows, packet) -> None:
+    
     if IP not in packet: 
         return None
     else: 
         ip = packet[IP]
 
-    # パケットサイズの取得
-    packet_size = len(packet)
-
-    # タイムスタンプの取得
-    t = time.time()
-
-    # TCP/UDPパケットの処理
     if packet.haslayer(TCP):
         tcp = packet[TCP]
 
         processed = PacketInfo(
-            ts = t,
-            length = packet_size,
+            ts = float(packet.time),
+            length = len(packet),
             src_ip = ip.src,
             dst_ip = ip.dst,
             protocol = "TCP",
@@ -57,8 +49,8 @@ def process_packets(my_ip, flows, packet) -> None:
         udp = packet[UDP]
 
         processed = PacketInfo(
-            ts = t,
-            length = packet_size,
+            ts = float(packet.time),
+            length = len(packet),
             src_ip = ip.src,
             dst_ip = ip.dst,
             protocol = "UDP",
@@ -71,20 +63,3 @@ def process_packets(my_ip, flows, packet) -> None:
 
     else:
         return None
-
-    # flow update or create
-    flow_key = (processed.src_ip, processed.dst_ip, processed.src_port, processed.dst_port, processed.protocol)
-
-    if flow_key not in flows:
-        flows[flow_key] = {
-            "tcp_flags" : processed.tcp_flags,
-            "bytes" : processed.length,
-            "pkts": 1,
-            "flow_duration": 1e-6,
-            "start_time": t
-        }
-    else:
-        flows[flow_key]["tcp_flags"] += processed.tcp_flags
-        flows[flow_key]["bytes"] += processed.length
-        flows[flow_key]["pkts"] += 1
-        flows[flow_key]["flow_duration"] = t - flows[flow_key].get("start_time", t)

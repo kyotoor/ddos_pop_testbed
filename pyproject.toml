@@ -5,11 +5,13 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "divergence>=1.8.0",
     "fastapi>=0.135.3",
     "matplotlib>=3.10.9",
     "numpy>=2.4.4",
     "pandas>=3.0.2",
     "psutil>=7.2.2",
+    "pyshark>=0.6",
     "scapy>=2.7.0",
     "scikit-learn>=1.8.0",
     "uvicorn[standard]>=0.44.0",

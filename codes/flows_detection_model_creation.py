@@ -3,7 +3,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import os
 import config
-import detection_flows
+import flows_detection
 
 # Data allocation
 for i in range(0, len(config.NETFLOW_WINDOW_LIST), 1):
@@ -12,9 +12,9 @@ for i in range(0, len(config.NETFLOW_WINDOW_LIST), 1):
     data_np = data_pd.to_numpy()
 
     # Training phase
-    data_normalized, mean, std = detection_flows.normalize_data(data_np)
-    coordinate, cov_length = detection_flows.coordinate_data(data_normalized)
-    tam_data = detection_flows.tam_lower(data_normalized)
+    data_normalized, mean, std = flows_detection.normalize_data(data_np)
+    coordinate, cov_length = flows_detection.coordinate_data(data_normalized)
+    tam_data = flows_detection.tam_lower(data_normalized)
     cov = np.cov(tam_data, rowvar = False)
 
     profile_average = np.mean(tam_data, axis = 0)

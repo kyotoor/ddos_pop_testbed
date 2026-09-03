@@ -14,8 +14,8 @@ def main():
     proc = psutil.Process(os.getpid())
     start_time = time.time()
     flows_dict = {}
-    hostname = socket.gethostname()
-    my_ip = socket.gethostbyname(hostname)
+    # hostname = socket.gethostname()
+    # my_ip = socket.gethostbyname(hostname)
     lock = threading.Lock()
     pred_list = []
 
@@ -23,7 +23,7 @@ def main():
 
     def packet_handler(packet):
         with lock:
-            packets.process_packets(my_ip, flows_dict, packet)
+            packets.process_packets(flows_dict, packet)
 
     sniffer = AsyncSniffer(
         iface = network_interface,
