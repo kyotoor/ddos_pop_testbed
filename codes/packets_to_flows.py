@@ -63,3 +63,31 @@ def process_packets(flows, packet) -> None:
 
     else:
         return None
+
+    # flow update or create
+    flow_key = (
+        processed.src_ip, 
+        processed.dst_ip, 
+        processed.src_port, 
+        processed.dst_port, 
+        processed.protocol
+        )
+
+    if flow_key not in flows:
+        flows[flow_key] = {
+            "tcp_flags" : processed.tcp_flags,
+            "bytes" : processed.length,
+            "pkts": 1,
+            "flow_duration": 1e-6,
+            "start_time": processed.ts,
+            "bytes_distributed": [processed.length],
+            "flags_distributed": [processed.tcp_flags]
+        }
+
+    else:
+        flows[flow_key]["tcp_flags"] += processed.tcp_flags
+        flows[flow_key]["bytes"] += processed.length
+        flows[flow_key]["pkts"] += 1
+        flows[flow_key]["flow_duration"] = processed.ts - flows[flow_key].get("start_time", processed.ts)
+        flows[flow_key]["bytes_distributed"].append(processed.length)
+        flows[flow_key]["flags_distributed"].append(processed.tcp_flags)

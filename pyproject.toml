@@ -14,5 +14,6 @@ dependencies = [
     "pyshark>=0.6",
     "scapy>=2.7.0",
     "scikit-learn>=1.8.0",
+    "scikit-learn-extra>=0.3.0",
     "uvicorn[standard]>=0.44.0",
 ]

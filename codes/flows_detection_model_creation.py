@@ -9,6 +9,7 @@ import flows_detection
 for i in range(0, len(config.NETFLOW_WINDOW_LIST), 1):
     data_path = config.CSV_DIR + f"benign_only_flow_pcap_{config.NETFLOW_WINDOW_LIST[i]}.csv"
     data_pd = pd.read_csv(data_path)
+    data_pd_stat = data_pd[["tcp_flags", "bytes", "flow_duration"]]
     data_np = data_pd.to_numpy()
 
     # Training phase

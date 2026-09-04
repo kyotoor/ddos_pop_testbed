@@ -48,7 +48,9 @@ def dict_to_list(data_dict) -> list:
                 flow["tcp_flags"],
                 flow["bytes"],
                 flow["pkts"],
-                flow["flow_duration"]
+                flow["flow_duration"],
+                flow["bytes_distributed"],
+                flow["flags_distributed"]
             ]
             records.append(record)
 
@@ -72,7 +74,9 @@ if __name__ == "__main__":
                 "tcp_flags",
                 "bytes",
                 "pkts",
-                "flow_duration"
+                "flow_duration",
+                "bytes_distributed",
+                "flags_distributed"
             ]
         )
 
