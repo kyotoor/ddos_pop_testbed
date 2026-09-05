@@ -5,11 +5,17 @@ import os
 import config
 import flows_detection
 
-# Data allocation
 for i in range(0, len(config.NETFLOW_WINDOW_LIST), 1):
+
+    # data load
+    print("Creating the detection model for window size of " + str(config.NETFLOW_WINDOW_LIST[i]))
     data_path = config.CSV_DIR + f"benign_only_flow_pcap_{config.NETFLOW_WINDOW_LIST[i]}.csv"
     data_pd = pd.read_csv(data_path)
+    print(data_pd.head())
+
+    # statistical analysis
     data_pd_stat = data_pd[["tcp_flags", "bytes", "flow_duration"]]
+    print(data_pd_stat.head())
     data_np = data_pd.to_numpy()
 
     # Training phase
@@ -22,26 +28,10 @@ for i in range(0, len(config.NETFLOW_WINDOW_LIST), 1):
 
     md_normal = []
 
-    # For TEST calculating Mahalanobis distance for benign samples
-    #md_normal_test = []
-
-    #for j in range(0, tam_data.shape[0], 1):
-    #    diff = tam_data[j] - profile_average
-    #    diff = np.expand_dims(diff, axis = 1)
-    #    md = np.sqrt(diff.T @ np.linalg.pinv(cov) @ diff)
-    #    md_normal_test.append(md[0][0])
-
     diff = tam_data - profile_average
     temp = diff @ np.linalg.pinv(cov)
     md_normal = np.sqrt(np.sum(temp * diff, axis = 1))
-
-    #print(md_normal[0:10])
-    #print(md_normal_test[0:10])
-
-
     sigma = np.std(md_normal, ddof = 1)
-
-    #print(sigma)
 
     plt.hist(md_normal, bins = 200)
     plt.xlabel("Mahalanobis Distance")
@@ -58,3 +48,8 @@ for i in range(0, len(config.NETFLOW_WINDOW_LIST), 1):
     np.save(config.DETECTION_MODEL_DIR + f"mean_{config.NETFLOW_WINDOW_LIST[i]}.npy", mean)
     np.save(config.DETECTION_MODEL_DIR + f"std_{config.NETFLOW_WINDOW_LIST[i]}.npy", std)
     np.save(config.DETECTION_MODEL_DIR + f"sigma_{config.NETFLOW_WINDOW_LIST[i]}.npy", sigma)
+
+    # information model analysis
+    data_pd_info = data_pd[["bytes_distributed", "flags_distributed"]]
+    break
+
