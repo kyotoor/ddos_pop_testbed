@@ -1,4 +1,5 @@
 import os
+import numpy as np
 
 # Directory
 DATA_DIR = "data/"
@@ -43,7 +44,7 @@ PACKET_COUNT_HISTOGRAM_OUTPUT = RESULTS_DIR + "packets_count_histogram.png"
 #NETFLOW_WINDOW_LIST = [0.001, 0.002, 0.003, 0.004, 0.005, 0.010, 0.015, 0.016, 0.017, 0.018]
 NETFLOW_WINDOW_LIST = [0.1, 0.2, 0.4, 0.8, 1.6, 3.2, 6.4, 12.8, 25.6, 51.2]
 
-NETFLOW_WINDOW = 3.2
+NETFLOW_WINDOW = 0.1
 STOP_TIME = 10
 NETWORK_INTERFACE = "enp0s31f6"
 THRESHOLD_ALPHA = 1
@@ -54,3 +55,7 @@ TARGET_PORT = 80
 INTERVAL = 5
 TOTAL_DURATION = 100
 END = 100
+
+# Detection model
+BYTES_BIN_EDGES = np.array([-np.inf, 10, 20, 30, 40, 50, 60, 100, 150, 200, np.inf])
+FLAGS_BIN_EDGES = np.array([-np.inf, 0, 2, 4, 8, 16, 32, 64, 128, 256, np.inf])

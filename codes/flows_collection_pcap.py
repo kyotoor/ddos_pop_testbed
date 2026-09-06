@@ -86,3 +86,4 @@ if __name__ == "__main__":
             index = False
         )
         print("CSV file created for window size: ", netflow_window)
+        break

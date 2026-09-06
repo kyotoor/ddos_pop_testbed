@@ -2,6 +2,8 @@ import config
 import numpy as np
 import pandas as pd
 from sklearn.metrics import classification_report, confusion_matrix
+import divergence
+import ast
 
 # Normalize data
 def normalize_data(data):
@@ -44,15 +46,26 @@ def load_model(model_selection):
     tam_path = config.DETECTION_MODEL_DIR + "tam_" + str(model_selection) + ".npy"
     sigma_path = config.DETECTION_MODEL_DIR + "sigma_" + str(model_selection) + ".npy"
 
+    # bytes_distributed_path = config.DETECTION_MODEL_DIR + "bin_edges_bytes_" + str(model_selection) + ".npy"
+    # flags_distributed_path = config.DETECTION_MODEL_DIR + "bin_edges_flags_" + str(model_selection) + ".npy"
+    bytes_reference_path = config.DETECTION_MODEL_DIR + "bytes_reference_profiles_" + str(model_selection) + ".npy"
+    flags_reference_path = config.DETECTION_MODEL_DIR + "flags_reference_profiles_" + str(model_selection) + ".npy"
+
     cov = np.load(cov_path)
     mean = np.load(mean_path)
     std = np.load(std_path)
     tam = np.load(tam_path)
     sigma = np.load(sigma_path)
+    # bin_edges_bytes = np.load(bytes_distributed_path)
+    # bin_edges_flags = np.load(flags_distributed_path)
+    bytes_reference_profile = np.load(bytes_reference_path)
+    flags_reference_profile = np.load(flags_reference_path)
 
-    return cov, mean, std, tam, sigma
+    # return cov, mean, std, tam, sigma, bin_edges_bytes, bin_edges_flags, bytes_reference_profile, flags_reference_profile
+    return cov, mean, std, tam, sigma, bytes_reference_profile, flags_reference_profile
 
-def detection_flows(cov, mean, std, tam, sigma, df_flows):
+def detection_flows_tam(cov, mean, std, tam, sigma, df_flows):
+    # print(df_flows)
     # calculation of Mahalanobis distance
     flows_np = df_flows.dropna().to_numpy()
     flows_np_normalized = (flows_np - mean) / std
@@ -63,11 +76,76 @@ def detection_flows(cov, mean, std, tam, sigma, df_flows):
     md_sqrt = np.sqrt(md)
 
     # Detection algorithm
-    threshold = config.THRESHOLD_ALPHA * sigma  
-    pred = (md_sqrt > threshold).astype(int)
-    print(pred)
+    # threshold = config.THRESHOLD_ALPHA * sigma  
+    # pred = (md_sqrt > threshold).astype(int)
+    # print("MD Square Root:")
+    #print(md_sqrt)
 
+    return md_sqrt
+
+def detection_flows_info(
+    df_flows, 
+    bin_edges_bytes, 
+    bin_edges_flags, 
+    bytes_reference_profile, 
+    flags_reference_profile
+    ):
+
+    # Information-theoretic analysis
+    bytes_distributed = df_flows.iloc[:, 0].to_numpy()
+    flags_distributed = df_flows.iloc[:, 1].to_numpy()
+
+    # print(bytes_distributed, flags_distributed)
+    divergence_score_np = np.zeros((bytes_distributed.shape[0],), dtype = "float32")
+
+    for i in range(0, bytes_distributed.shape[0], 1):
+        bytes_distributed_record = np.array(bytes_distributed[i])
+        flags_distributed_record = np.array(flags_distributed[i])
+        # print("Hi")
+        #print(bytes_distributed_record, flags_distributed_record)
+
+        bytes_hist_data, _ = np.histogram(bytes_distributed_record, bins = bin_edges_bytes)
+        flags_hist_data, _ = np.histogram(flags_distributed_record, bins = bin_edges_flags)
+        # print(bin_edges_bytes)
+
+        p_bytes = bytes_hist_data / bytes_hist_data.sum()
+        p_flags = flags_hist_data / flags_hist_data.sum()
+
+        #print(p_bytes, p_flags)
+        scores = np.zeros((bytes_reference_profile.shape[0], 2), dtype = "float32")
+
+        for j in range(0, bytes_reference_profile.shape[0], 1):
+            bytes_hist_ref = bytes_reference_profile[j, :]
+            flags_hist_ref = flags_reference_profile[j, :]
+
+            # Calculate Renyi's divergence
+            renyi_div_bytes = divergence.renyi_divergence(p_bytes, bytes_hist_ref, alpha = 0.5)
+            renyi_div_flags = divergence.renyi_divergence(p_flags, flags_hist_ref, alpha = 0.5)
+
+            scores[j, 0] = renyi_div_bytes
+            scores[j, 1] = renyi_div_flags
+
+            #print(renyi_div_bytes, renyi_div_flags)
+        divergence_score = np.sum(np.min(scores, axis = 0))
+        #print("This", divergence_score)
+        divergence_score_np[i] = divergence_score
+
+    # print("Divergence Score:")
+    # print(divergence_score_np)
+        #print(divergence_score)        
+
+    return divergence_score
+
+def detection_model(pred_stat, pred_info, sigma, threshold_alpha):
+    # statistical analysis
+    threshold = config.THRESHOLD_ALPHA * sigma  
+    md_detection_binary = (pred_stat > threshold).astype(int)
+    # information-theoretic analysis
+    info_detection_binary = (pred_info > 0.5).astype(int)
+    #print(md_detection_binary, info_detection_binary)
+    pred = np.logical_and(md_detection_binary, info_detection_binary).astype(int)
     return pred
+
 
 def accuracy(pred, true):
     report = classification_report(true, pred, output_dict = True)

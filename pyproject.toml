@@ -7,6 +7,7 @@ requires-python = ">=3.12"
 dependencies = [
     "divergence>=1.8.0",
     "fastapi>=0.135.3",
+    "kmedoids>=0.5.5",
     "matplotlib>=3.10.9",
     "numpy>=2.4.4",
     "pandas>=3.0.2",
@@ -14,6 +15,5 @@ dependencies = [
     "pyshark>=0.6",
     "scapy>=2.7.0",
     "scikit-learn>=1.8.0",
-    "scikit-learn-extra>=0.3.0",
     "uvicorn[standard]>=0.44.0",
 ]

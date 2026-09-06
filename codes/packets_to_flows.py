@@ -84,6 +84,7 @@ def process_packets(flows, packet) -> None:
             "flags_distributed": [processed.tcp_flags]
         }
 
+
     else:
         flows[flow_key]["tcp_flags"] += processed.tcp_flags
         flows[flow_key]["bytes"] += processed.length

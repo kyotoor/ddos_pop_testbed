@@ -14,12 +14,10 @@ def main():
     proc = psutil.Process(os.getpid())
     start_time = time.time()
     flows_dict = {}
-    # hostname = socket.gethostname()
-    # my_ip = socket.gethostbyname(hostname)
     lock = threading.Lock()
     pred_list = []
 
-    cov, mean, std, tam, sigma = flows_detection.load_model(config.NETFLOW_WINDOW)
+    cov, mean, std, tam, sigma, bytes_reference_profile, flags_reference_profile = flows_detection.load_model(config.NETFLOW_WINDOW)
 
     def packet_handler(packet):
         with lock:
@@ -35,20 +33,58 @@ def main():
     start_time_burden = time.perf_counter()
     start_mem = proc.memory_info().rss / (1024 * 1024)
     proc.cpu_percent(interval = None)
+
+    cols_stat = ["tcp_flags", "bytes", "pkts", "flow_duration"]
+    cols_info = ["bytes_distributed", "flags_distributed"]
+
+    bin_edges_bytes = config.BYTES_BIN_EDGES
+    bin_edges_flags = config.FLAGS_BIN_EDGES
     
     sniffer.start()
 
     while True:
         time.sleep(netflow_window)
         
-        for flow_key in flows_dict:
-            del flows_dict[flow_key]["start_time"]
+        current_flows_stat = [
+            [flow[col_stat] for col_stat in cols_stat]
+            for flow in flows_dict.values()
+        ]
 
-        current_flows = list(flows_dict.values())
+        current_flows_info = [
+            [flow[col_info] for col_info in cols_info]
+            for flow in flows_dict.values()
+        ]
+
+        #current_flows = list(flows_dict.values())
        
-        if current_flows:
-            pred = flows_detection.detection_flows\
-            (cov, mean, std, tam, sigma, pd.DataFrame(current_flows))
+        if current_flows_stat:
+            # Statistical analysis of the current flows
+            pred_stat = flows_detection.detection_flows_tam(
+                cov, 
+                mean, 
+                std, 
+                tam, 
+                sigma, 
+                pd.DataFrame(current_flows_stat)
+            )
+
+            # Information-theoeretic analysis of the current flows
+            pred_info = flows_detection.detection_flows_info(
+                pd.DataFrame(current_flows_info), 
+                bin_edges_bytes, 
+                bin_edges_flags,
+                bytes_reference_profile,
+                flags_reference_profile
+            )
+
+            pred = flows_detection.detection_model(
+                pred_stat,
+                pred_info,
+                sigma,
+                config.THRESHOLD_ALPHA
+            )
+            
+            print(pred)
             pred_list.extend(pred)
         
         flows_dict.clear()
