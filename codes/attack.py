@@ -5,8 +5,12 @@ import math
 
 random.seed(43)
 
+# shouldnt use config file
 TARGET_IP = "192.168.100.109"
 TARGET_PORT = 80
+INTERVAL = 5
+TOTAL_DURATION = 100
+END = 100
 
 profile = [
     100,
@@ -16,9 +20,6 @@ profile = [
     1000,
     500,
 ]
-
-INTERVAL = 5
-TOTAL_DURATION = 20
 
 start_time = time.time()
 

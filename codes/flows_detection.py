@@ -131,17 +131,19 @@ def detection_flows_info(
         divergence_score_np[i] = divergence_score
 
     # print("Divergence Score:")
-    # print(divergence_score_np)
+    #print(divergence_score_np)
         #print(divergence_score)        
 
-    return divergence_score
+    return divergence_score_np
 
 def detection_model(pred_stat, pred_info, sigma, threshold_alpha):
     # statistical analysis
+    #print(pred_stat, pred_info)
+    # print(pred_info)
     threshold = config.THRESHOLD_ALPHA * sigma  
     md_detection_binary = (pred_stat > threshold).astype(int)
     # information-theoretic analysis
-    info_detection_binary = (pred_info > 0.5).astype(int)
+    info_detection_binary = (pred_info > 0.1).astype(int)
     #print(md_detection_binary, info_detection_binary)
     pred = np.logical_and(md_detection_binary, info_detection_binary).astype(int)
     return pred
