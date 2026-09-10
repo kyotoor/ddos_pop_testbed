@@ -1,11 +1,12 @@
-# DDoS attack testbed at PoP of CDN [^*]
+# DDoS attack testbed at PoP of CDN [^1]
 In this project, I will create DDoS attack and mitigation testbed. PoC (Proof of Concept) of my proposal reagarding mitigaion at PoP of CDN.
 
-[^*]: Education and Research Purpose only.
-
 ## Requirements and Environment
+
+You need to have uv [^2] and wget [^3] in your machine. 
 ```bash
 git clone https://github.com/kyotoor/ddos_pop_testbed.git
+cd ddos_pop_testbed
 uv venv --python "$(cat .python-version)"
 uv sync --frozen
 ```
@@ -18,7 +19,7 @@ To make the anomaly-based detection algorithm, we need to collect the benign pca
 1. Convert it to csv file 
 
 ```bash
-/bin/bash command_data.sh
+/bin/bash commands/command_data.sh
 ```
 
 ## Preprocess for making detection model
@@ -33,3 +34,7 @@ uv run codes/netflow_detection_model_creation.py
 ```
 
 ## 
+
+[^1]: Education and Research Purpose only. 
+[^2]: https://docs.astral.sh/uv/
+[^3]: https://man7.org/linux/man-pages/man1/wget.1.html
