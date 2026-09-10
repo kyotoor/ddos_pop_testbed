@@ -72,7 +72,3 @@ with PcapReader(input_pcap) as pcap_in, \
             continue
 
         pcap_out.write(pkt)
-        
-        # Progress reporting every 100,000 packets
-        # if pkt_count % 100000 == 0:
-        #    print(f"{pkt_count} Finished...")
