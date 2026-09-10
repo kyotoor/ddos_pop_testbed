@@ -32,6 +32,10 @@ CSV_FILE_SUSPICIOUS = ORIGINAL_DIR + "20241119_anomalous_suspicious.csv"
 CSV_FILE_NOTICE = ORIGINAL_DIR + "20241119_notice.csv"
 PCAP_FILE_INPUT = ORIGINAL_DIR + "202411191400.pcap"
 
+# Filtering benign packets
+CHECKPOINT_FILE = "checkpoint.bin"
+CHECKPOINT_INTERVAL = 60
+
 # Files output
 PCAP_FILE_OUTPUT = PCAP_DIR + "benign_only.pcap"
 CSV_FILE_SNIFF_OUTPUT = CSV_DIR + "benign_only_flow_sniff.csv"
