@@ -71,7 +71,8 @@ def detection_flows_tam(cov, mean, std, tam, sigma, df_flows):
     flows_np_normalized = (flows_np - mean) / std
     tam_flows_np_normalized = tam_lower(flows_np_normalized)
     diff = tam_flows_np_normalized - tam
-    temp = diff @ np.linalg.pinv(cov)
+    #temp = diff @ np.linalg.pinv(cov)
+    temp = diff @ np.linalg.inv(cov)
     md = np.sum(temp * diff, axis = 1)
     md_sqrt = np.sqrt(md)
 

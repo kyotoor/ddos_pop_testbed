@@ -2,7 +2,8 @@
 In this project, I created a DDoS attack mitigation testbed. It is a PoC (Proof of Concept) of my proposal at PoP (Point of Presence) of CDN (Content Delivery Network). See [blank](url) for the paper.
 
 ## Requirements and Setup for the Environment
-You need to have uv [^2] and wget [^3] on your machine. 
+You need to have uv [^2] and wget [^3] on your mitigation machine. You need to have native 3.x python to attack machines.
+
 ```bash
 git clone https://github.com/kyotoor/ddos_pop_testbed.git
 cd ddos_pop_testbed
@@ -13,8 +14,8 @@ uv sync --frozen
 ## Benign Dataset Preparation
 To make the anomaly-based detection algorithm, we need to collect the benign pcap files. We use MIWI dataset from WIDE project, Japan.
 
+1. Get the data from MIWI Dataset https://mawi.wide.ad.jp/mawi/samplepoint-F/2024/202411191400.html
 1. Get the label dataset form MIWILab dataset http://www.fukuda-lab.org/mawilab/v1.1/2024/11/19/20241119.html
-1. Get the data from MIWI Dataset https://mawi.wide.ad.jp/mawi/samplepoint-F/2024/202412011400.html
 1. Convert it to csv file 
 
 ```bash
