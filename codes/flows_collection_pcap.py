@@ -56,7 +56,6 @@ def dict_to_list(data_dict) -> list:
 
     return records
 
-
 if __name__ == "__main__":
     netflow_window_list = config.NETFLOW_WINDOW_LIST
     pcap_file = config.PCAP_FILE_OUTPUT
@@ -86,4 +85,3 @@ if __name__ == "__main__":
             index = False
         )
         print("CSV file created for window size: ", netflow_window)
-        break
