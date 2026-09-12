@@ -4,6 +4,7 @@ import packets_to_flows as packets
 import pandas as pd
 from scapy.all import PcapReader
 import config
+import gc
 
 def main(pcap_file, netflow_window) -> list:
     flows_list = []
@@ -85,3 +86,8 @@ if __name__ == "__main__":
             index = False
         )
         print("CSV file created for window size: ", netflow_window)
+
+        del data_dict
+        del data_list
+        del df
+        gc.collect()
