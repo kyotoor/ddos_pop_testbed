@@ -32,7 +32,7 @@ for i in range(0, len(config.NETFLOW_WINDOW_LIST), 1):
     md_normal = []
 
     diff = tam_data - profile_average
-    temp = diff @ np.linalg.pinv(cov)
+    temp = diff @ np.linalg.inv(cov)
     md_normal = np.sqrt(np.sum(temp * diff, axis = 1))
     sigma = np.std(md_normal, ddof = 1)
 
