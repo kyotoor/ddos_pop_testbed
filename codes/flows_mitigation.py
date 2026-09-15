@@ -12,7 +12,6 @@ import numpy as np
 from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
 from multiprocessing import get_context
-from queue import Empty
 
 WORKERS = 8
 RESOURCE_INTERVAL = 0.1
@@ -40,30 +39,18 @@ def worker_started(pid_queue):
 
 def detect_flows(flows_dict, window):
     cov, mean, std, tam, sigma, bytes_reference_profile, flags_reference_profile = load_model(window)
-
-    cols_stat = ["tcp_flags", "bytes", "pkts", "flow_duration"]
-    cols_info = ["bytes_distributed", "flags_distributed"]
-
-    bin_edges_bytes = config.BYTES_BIN_EDGES
-    bin_edges_flags = config.FLAGS_BIN_EDGES
-    current_flows_stat = [
-        [flow[col_stat] for col_stat in cols_stat]
-        for flow in flows_dict.values()
-    ]
-    current_flows_info = [
-        [flow[col_info] for col_info in cols_info]
-        for flow in flows_dict.values()
-    ]
+    frame = pd.DataFrame(flows_dict.values())
+    current_flows_stat = frame[["tcp_flags", "bytes", "pkts", "flow_duration"]]
+    current_flows_info = frame[["bytes_distributed", "flags_distributed"]]
     # TAM drops NaN rows internally; reject them rather than mislabel flow keys.
-    if not np.isfinite(current_flows_stat).all():
+    if not np.isfinite(current_flows_stat.to_numpy()).all():
         raise ValueError("Non-finite flow statistics")
 
     pred_stat = flows_detection.detection_flows_tam(
-        cov, mean, std, tam, sigma, pd.DataFrame(current_flows_stat)
+        cov, mean, std, tam, sigma, current_flows_stat
     )
     pred_info = flows_detection.detection_flows_info(
-        pd.DataFrame(current_flows_info),
-        bin_edges_bytes, bin_edges_flags,
+        current_flows_info, config.BYTES_BIN_EDGES, config.FLAGS_BIN_EDGES,
         bytes_reference_profile, flags_reference_profile
     )
     pred = np.asarray(flows_detection.detection_model(
@@ -119,21 +106,14 @@ def main():
 
     start_time_burden = time.perf_counter()
     context = get_context("spawn")
-    pid_queue = context.Queue()
-    resources = {}
+    pid_queue = context.SimpleQueue()
+    processes = {proc.pid: proc}
+    parent_cpu_start = sum(proc.cpu_times()[:2])
+    cpu_previous = {}
+    resource_samples = []
     last_sample = start_time_burden
-    peak_total_rss = 0
     log_path = os.path.join(config.RESULTS_DIR, f"detection_{time.time_ns()}.jsonl")
 
-    def track_process(pid, role):
-        if pid not in resources:
-            process = psutil.Process(pid)
-            # Workers are created inside this measured run: include startup CPU.
-            baseline = sum(process.cpu_times()[:2]) if role == "parent" else 0.0
-            resources[pid] = dict(process=process, role=role, baseline=baseline,
-                                  cpu=baseline, sampled_at=start_time_burden, peak_rss_mb=0.0)
-
-    track_process(proc.pid, "parent")
     with open(log_path, "w") as log, ProcessPoolExecutor(
         max_workers=WORKERS, mp_context=context,
         initializer=worker_started, initargs=(pid_queue,)
@@ -145,30 +125,26 @@ def main():
             log.write(json.dumps(record) + "\n")
 
         def sample_resources(force=False):
-            nonlocal last_sample, peak_total_rss
+            nonlocal last_sample
             now = time.perf_counter()
-            if not force and now - last_sample < RESOURCE_INTERVAL:
+            if now <= last_sample or (not force and now - last_sample < RESOURCE_INTERVAL):
                 return
-            while True:
-                try:
-                    track_process(pid_queue.get_nowait(), "worker")
-                except Empty:
-                    break
-            total_rss = 0.0
-            for pid, stat in resources.items():
-                try:
-                    cpu = sum(stat["process"].cpu_times()[:2])
-                    rss = stat["process"].memory_info().rss / (1024 * 1024)
-                except psutil.NoSuchProcess:
-                    continue
-                elapsed = now - stat["sampled_at"]
-                percent = 100 * (cpu - stat["cpu"]) / elapsed if elapsed > 0 else 0.0
-                stat.update(cpu=cpu, sampled_at=now, peak_rss_mb=max(stat["peak_rss_mb"], rss))
-                total_rss += rss
-                emit(dict(type="resource_sample", pid=pid, role=stat["role"],
-                          elapsed_s=now-start_time_burden, cpu_percent=percent, rss_mb=rss))
-            # Simultaneous sampled sum, not the sum of independent process peaks.
-            peak_total_rss = max(peak_total_rss, total_rss)
+            # This is the only consumer; SimpleQueue has no feeder thread.
+            while not pid_queue.empty():
+                pid = pid_queue.get()
+                processes[pid] = psutil.Process(pid)
+            elapsed = now - start_time_burden
+            for pid, process in processes.items():
+                cpu = sum(process.cpu_times()[:2]) - (parent_cpu_start if pid == proc.pid else 0)
+                previous_cpu, previous_time = cpu_previous.get(pid, (0, 0))
+                interval = elapsed - previous_time
+                row = dict(type="resource_sample", pid=pid, role="parent" if pid == proc.pid else "worker",
+                           elapsed_s=elapsed, cpu_seconds=cpu,
+                           cpu_percent=100*(cpu-previous_cpu)/interval if interval > 0 else 0.0,
+                           rss_mb=process.memory_info().rss/(1024*1024))
+                resource_samples.append(row)
+                emit(row)
+                cpu_previous[pid] = (cpu, elapsed)
             last_sample = now
             log.flush()
 
@@ -177,7 +153,6 @@ def main():
                 if not future.done():
                     continue
                 result = future.result()
-                track_process(result["worker_pid"], "worker")
                 for key, prediction in zip(result["flow_keys"], result["predictions"], strict=True):
                     emit(dict(type="prediction", **metadata, flow_key=key,
                               prediction=prediction, worker_pid=result["worker_pid"]))
@@ -189,9 +164,7 @@ def main():
         sniffer.start()
         try:
             if not ready.wait(5):
-                if not sniffer.running:
-                    sniffer.join()  # Raise the original capture startup error.
-                raise RuntimeError("Packet capture did not start")
+                raise TimeoutError("Packet capture did not start")
             emit(dict(type="run", capture_start_unix_ns=origin["wall_ns"],
                       source_windows=SOURCE_WINDOWS, stop_time_s=config.STOP_TIME,
                       workers=WORKERS, resource_interval_s=RESOURCE_INTERVAL,
@@ -203,16 +176,16 @@ def main():
 
             while True:
                 time.sleep(0.01)
-                if not sniffer.running:
-                    sniffer.join()
-                    raise RuntimeError("Packet capture stopped unexpectedly")
-                elapsed_ns = min(time.monotonic_ns() - origin["mono_ns"], stop_ns)
-                finished = elapsed_ns >= stop_ns
-                if finished:
-                    sniffer.stop()
-
                 collect_finished()
                 sample_resources()
+                if not sniffer.running:
+                    sniffer.join()
+                    if not pending:
+                        break
+                    continue
+                elapsed_ns = min(time.monotonic_ns() - origin["mono_ns"], stop_ns)
+                if elapsed_ns >= stop_ns:
+                    sniffer.stop()
 
                 for source_ip, window in SOURCE_WINDOWS.items():
                     complete = elapsed_ns // window_ns[source_ip]
@@ -239,40 +212,33 @@ def main():
                         emit(dict(type="window", **metadata, status=status,
                                   packet_count=sum(flow["pkts"] for flow in snapshot.values())))
 
-                if finished:
-                    break
-        except KeyboardInterrupt:
-            pass
         finally:
             if sniffer.running:
                 sniffer.stop()
 
-        # Keep measuring workers while the final submitted jobs finish.
-        while pending:
-            collect_finished()
-            sample_resources()
-            time.sleep(0.01)
         sample_resources(force=True)  # Workers are still alive here.
         elapsed_time = last_sample - start_time_burden
-        cpu_total = 0.0
+        samples = pd.DataFrame(resource_samples)
+        summary = samples.groupby("pid", as_index=False).agg(
+            role=("role", "first"), cpu_seconds=("cpu_seconds", "last"), peak_rss_mb=("rss_mb", "max")
+        )
+        summary["elapsed_s"] = elapsed_time
+        summary["avg_cpu_percent"] = 100 * summary["cpu_seconds"] / elapsed_time
+        # Peak of simultaneous RSS sums, not sum of each process's peak.
+        peak_total_rss = samples.groupby("elapsed_s")["rss_mb"].sum().max()
         print("\n--- CPU and Memory Usage (100% = one logical CPU) ---")
-        for pid, stat in resources.items():
-            cpu_seconds = stat["cpu"] - stat["baseline"]
-            cpu_total += cpu_seconds
-            average = 100 * cpu_seconds / elapsed_time if elapsed_time > 0 else 0.0
-            emit(dict(type="resource_summary", pid=pid, role=stat["role"],
-                      elapsed_s=elapsed_time, cpu_seconds=cpu_seconds,
-                      avg_cpu_percent=average, peak_rss_mb=stat["peak_rss_mb"]))
-            print(f"{stat['role']} PID {pid}: CPU {average:.2f}%, sampled peak RSS {stat['peak_rss_mb']:.2f} MB")
+        print(summary.to_string(index=False))
+        for row in summary.to_dict("records"):
+            emit(dict(type="resource_summary", **row))
+        cpu_total = float(summary["cpu_seconds"].sum())
         emit(dict(type="summary", elapsed_s=elapsed_time, cpu_seconds=cpu_total,
-                  avg_cpu_percent=100*cpu_total/elapsed_time if elapsed_time > 0 else 0.0,
+                  avg_cpu_percent=100*cpu_total/elapsed_time,
                   peak_total_rss_mb=peak_total_rss, skipped_windows=skipped,
                   late_packets=late_packets, unsubmitted_flows_at_stop={
                       ip: sum(len(flows) for flows in buckets.values())
                       for ip, buckets in flows_dict.items()}))
         print(f"Parent + workers sampled peak RSS: {peak_total_rss:.2f} MB")
     pid_queue.close()
-    pid_queue.join_thread()
     
     # Calculate the detection score
     pred_array = np.array(pred_list, dtype = np.int8)
