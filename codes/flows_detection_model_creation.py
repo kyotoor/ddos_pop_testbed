@@ -136,12 +136,10 @@ for i in range(0, len(config.NETFLOW_WINDOW_LIST), 1):
     bytes_reference_profiles = bytes_hist_sample[bytes_medoid_indices]
     flags_reference_profiles = flags_hist_sample[flags_medoid_indices]
 
-    print("Reference profiles for bytes distribution:")
-    print(bytes_reference_profiles)
-    print("Reference profiles for flags distribution:")
-    print(flags_reference_profiles)
+    #print("Reference profiles for bytes distribution:")
+    #print(bytes_reference_profiles)
+    #print("Reference profiles for flags distribution:")
+    #print(flags_reference_profiles)
 
     np.save(config.DETECTION_MODEL_DIR + f"bytes_reference_profiles_{config.NETFLOW_WINDOW_LIST[i]}.npy", bytes_reference_profiles)
     np.save(config.DETECTION_MODEL_DIR + f"flags_reference_profiles_{config.NETFLOW_WINDOW_LIST[i]}.npy", flags_reference_profiles)
-
-    break
