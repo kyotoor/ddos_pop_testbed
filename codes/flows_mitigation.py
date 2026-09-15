@@ -10,8 +10,8 @@ import psutil
 import numpy as np
 from functools import lru_cache
 from multiprocessing import get_context
+from contextlib import ExitStack
 
-WORKERS = 8
 UPDATE_INTERVAL = 15 * 60  # Seconds between window updates and CSV reports.
 WINDOW_SIZES_FILE = None  # Set to "window_sizes.npy"; None uses SOURCE_WINDOWS.
 # Source IP -> observation window / saved model. Use windows with existing models.
@@ -25,6 +25,7 @@ SOURCE_WINDOWS = {
     "192.168.100.107": 1,
     "192.168.100.108": 5,
 }
+WORKERS = len(SOURCE_WINDOWS)  # One dedicated worker per IP (8 here).
 
 
 # A new period reloads the model even when the window size stays the same.
@@ -33,8 +34,8 @@ def load_model(window, period_id):
     return flows_detection.load_model(window)
 
 
-def worker_started(pid_queue):
-    pid_queue.put(os.getpid())
+def worker_started(pid_queue, source_ip):
+    pid_queue.put((os.getpid(), source_ip))
 
 
 def detect_flows(flows_dict, window, period_id):
@@ -128,8 +129,7 @@ def main():
     def collect_finished():
         for source_ip, (job, period_id) in list(pending.items()):
             if job.ready():
-                worker_pid, labels = job.get()
-                worker_ips[worker_pid].add(source_ip)
+                _, labels = job.get()
                 periods[period_id]["labels"][source_ip].extend(labels)
                 pred_list.extend(labels)
                 del pending[source_ip]
@@ -143,9 +143,12 @@ def main():
     pid_queue = context.SimpleQueue()
     parent = psutil.Process(os.getpid())
 
-    with context.Pool(WORKERS, initializer=worker_started, initargs=(pid_queue,)) as pool:
-        processes = [parent] + [psutil.Process(pid_queue.get()) for _ in range(WORKERS)]
-        worker_ips = {p.pid: set() for p in processes[1:]}
+    with ExitStack() as stack:
+        pools = {ip: stack.enter_context(context.Pool(
+            1, initializer=worker_started, initargs=(pid_queue, ip)
+        )) for ip in SOURCE_WINDOWS}
+        worker_ips = dict(pid_queue.get() for _ in pools)
+        processes = [parent] + [psutil.Process(pid) for pid in worker_ips]
         with lock:
             get_period(0)
         sniffer.start()
@@ -170,6 +173,7 @@ def main():
                     rows.append(dict(sample_start_s=(cpu_sample_start-origin["mono_ns"])/1e9,
                                      sample_end_s=(now-origin["mono_ns"])/1e9,
                                      pid=process.pid, role="parent" if process.pid == parent.pid else "worker",
+                                     source_ip=worker_ips.get(process.pid, "-"),
                                      cpu_seconds=used, cpu_percent=100*used/duration,
                                      rss_mb=process.memory_info().rss/(1024*1024)))
                     cpu_previous[process.pid] = cpu
@@ -196,7 +200,7 @@ def main():
                     if source_ip in pending or end > min((period_id+1)*period_ns, stop_ns):
                         period["skipped"][source_ip] += len(snapshot)
                     else:
-                        job = pool.apply_async(detect_flows, (snapshot, period["windows"][source_ip], period_id))
+                        job = pools[source_ip].apply_async(detect_flows, (snapshot, period["windows"][source_ip], period_id))
                         pending[source_ip] = (job, period_id)
                 collect_finished()
 
@@ -231,16 +235,13 @@ def main():
         flows_detection.accuracy(pred_array, np.zeros_like(pred_array))
     print(f"Saved: {flows_path}, {cpu_path}")
     samples = pd.read_csv(cpu_path)
-    usage = samples.groupby(["pid", "role"], as_index=False).agg(
+    usage = samples.groupby(["pid", "role", "source_ip"], as_index=False).agg(
         cpu_seconds=("cpu_seconds", "sum"), rss_mb=("rss_mb", "last")
     )
     elapsed = samples["sample_end_s"].max() - samples["sample_start_s"].min()
     usage["avg_cpu_percent"] = 100 * usage["cpu_seconds"] / elapsed
-    usage["source_ips"] = usage["pid"].map(
-        lambda pid: ", ".join(sorted(worker_ips.get(pid, []))) or "-"
-    )
     print("\n--- CPU and Memory Usage (100% = one logical CPU; final RSS) ---")
-    print(usage[["pid", "role", "source_ips", "avg_cpu_percent", "rss_mb"]].to_string(
+    print(usage[["pid", "role", "source_ip", "avg_cpu_percent", "rss_mb"]].to_string(
         index=False, float_format=lambda value: f"{value:.2f}"
     ))
 
