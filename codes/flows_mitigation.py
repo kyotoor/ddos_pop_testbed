@@ -9,6 +9,8 @@ import flows_detection
 import threading
 import psutil
 import numpy as np
+import argparse
+import threading
 
 def main():
     proc = psutil.Process(os.getpid())
@@ -17,7 +19,7 @@ def main():
     lock = threading.Lock()
     pred_list = []
 
-    cov, mean, std, tam, sigma, bytes_reference_profile, flags_reference_profile = flows_detection.load_model(config.NETFLOW_WINDOW)
+    cov, mean, std, tam, sigma, bytes_reference_profile, flags_reference_profile = flows_detection.load_model(window_size)
 
     def packet_handler(packet):
         with lock:
@@ -43,7 +45,7 @@ def main():
     sniffer.start()
 
     while True:
-        time.sleep(netflow_window)
+        time.sleep(window_size)  # Adjust the sleep time as needed
         
         current_flows_stat = [
             [flow[col_stat] for col_stat in cols_stat]
@@ -114,7 +116,21 @@ def main():
 
 
 if __name__ == "__main__":
-    netflow_window = config.NETFLOW_WINDOW
+    global window_size
+    global ip
+    global stop_time
+    global network_interface
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--ip", required = True)
+    parser.add_argument("--window_size", required = True, type = float, default = 6)
+    args = parser.parse_args()
+    
+    window_size = args.window_size
+    ip = args.ip
+    print(f"IP: {ip}, Window Size: {window_size}")
+
     stop_time = config.STOP_TIME
     network_interface = config.NETWORK_INTERFACE
+
     main()

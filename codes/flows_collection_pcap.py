@@ -62,7 +62,7 @@ if __name__ == "__main__":
     pcap_file = config.PCAP_FILE_OUTPUT
 
     for i in netflow_window_list:
-        print("Create the model : window_size of " + str(i))
+        print("Create the csv file for window size " + str(i))
         netflow_window = i
 
         data_dict = main(pcap_file, netflow_window)

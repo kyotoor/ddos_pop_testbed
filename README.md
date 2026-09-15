@@ -24,16 +24,24 @@ To make the anomaly-based detection algorithm, we need to collect the benign pca
 
 ## Preprocess for making detection model
 ```bash
-uv run codes/benign_packets_filter.py
+uv run codes/packets_benign_filter.py
 uv run codes/flows_collection_pcap.py
 ```
 
-## Create 
+## Create the detection models
 ```bash
 uv run codes/netflow_detection_model_creation.py
 ```
 
-## 
+## Experiment
+```bash
+# Attack Start
+# Priority Model start 
+# Mitigation
+/bin/bash commands/command_attack.sh &
+/bin/bash commands/command_mitigation.sh &
+```
+
 
 [^1]: Education and Research Purpose only. 
 [^2]: https://docs.astral.sh/uv/
