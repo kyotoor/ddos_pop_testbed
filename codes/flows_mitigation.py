@@ -58,7 +58,7 @@ def detect_flows(flows_dict, window, period_id):
     ))
     if pred.shape != (len(flows_dict),):
         raise ValueError("Expected one prediction per flow key")
-    return pred.tolist()
+    return os.getpid(), pred.tolist()
 
 
 def read_windows():
@@ -128,7 +128,8 @@ def main():
     def collect_finished():
         for source_ip, (job, period_id) in list(pending.items()):
             if job.ready():
-                labels = job.get()
+                worker_pid, labels = job.get()
+                worker_ips[worker_pid].add(source_ip)
                 periods[period_id]["labels"][source_ip].extend(labels)
                 pred_list.extend(labels)
                 del pending[source_ip]
@@ -144,6 +145,7 @@ def main():
 
     with context.Pool(WORKERS, initializer=worker_started, initargs=(pid_queue,)) as pool:
         processes = [parent] + [psutil.Process(pid_queue.get()) for _ in range(WORKERS)]
+        worker_ips = {p.pid: set() for p in processes[1:]}
         with lock:
             get_period(0)
         sniffer.start()
@@ -228,6 +230,9 @@ def main():
         pred_array = np.array(pred_list, dtype=np.int8)
         flows_detection.accuracy(pred_array, np.zeros_like(pred_array))
     print(f"Saved: {flows_path}, {cpu_path}")
+    print("\n--- Worker PID -> Source IPs (completed jobs) ---")
+    for pid, ips in sorted(worker_ips.items()):
+        print(f"{pid}: {', '.join(sorted(ips)) or '(no jobs)'}")
 
 
 if __name__ == "__main__":
