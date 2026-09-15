@@ -230,9 +230,19 @@ def main():
         pred_array = np.array(pred_list, dtype=np.int8)
         flows_detection.accuracy(pred_array, np.zeros_like(pred_array))
     print(f"Saved: {flows_path}, {cpu_path}")
-    print("\n--- Worker PID -> Source IPs (completed jobs) ---")
-    for pid, ips in sorted(worker_ips.items()):
-        print(f"{pid}: {', '.join(sorted(ips)) or '(no jobs)'}")
+    samples = pd.read_csv(cpu_path)
+    usage = samples.groupby(["pid", "role"], as_index=False).agg(
+        cpu_seconds=("cpu_seconds", "sum"), rss_mb=("rss_mb", "last")
+    )
+    elapsed = samples["sample_end_s"].max() - samples["sample_start_s"].min()
+    usage["avg_cpu_percent"] = 100 * usage["cpu_seconds"] / elapsed
+    usage["source_ips"] = usage["pid"].map(
+        lambda pid: ", ".join(sorted(worker_ips.get(pid, []))) or "-"
+    )
+    print("\n--- CPU and Memory Usage (100% = one logical CPU; final RSS) ---")
+    print(usage[["pid", "role", "source_ips", "avg_cpu_percent", "rss_mb"]].to_string(
+        index=False, float_format=lambda value: f"{value:.2f}"
+    ))
 
 
 if __name__ == "__main__":
