@@ -8,6 +8,7 @@ ORIGINAL_DIR = "data/original/"
 OUTPUT_DIR = "output/"
 PCAP_DIR = "output/pcap/"
 CSV_DIR = "output/csv/"
+FLOWS_DIR = "output/flows/"
 DETECTION_MODEL_DIR = "output/detection_model/"
 
 RESULTS_DIR = "results/"
@@ -26,6 +27,8 @@ if not os.path.exists(DETECTION_MODEL_DIR):
     os.makedirs(DETECTION_MODEL_DIR)
 if not os.path.exists(RESULTS_DIR):
     os.makedirs(RESULTS_DIR)
+if not os.path.exists(FLOWS_DIR):
+    os.makedirs(FLOWS_DIR)
 
 # Files input
 CSV_FILE_SUSPICIOUS = ORIGINAL_DIR + "20241119_anomalous_suspicious.csv"
@@ -45,9 +48,11 @@ PACKET_COUNT_HISTORY_OUTPUT = RESULTS_DIR + "packet_count_history.pkl"
 PACKET_COUNT_HISTOGRAM_OUTPUT = RESULTS_DIR + "packets_count_histogram.png"
 
 # Variables
-#NETFLOW_WINDOW_LIST = [0.001, 0.002, 0.003, 0.004, 0.005, 0.010, 0.015, 0.016, 0.017, 0.018]
-NETFLOW_WINDOW_LIST = [0.1, 0.2, 0.5, 1, 2, 4, 5, 6, 8, 10]
-#NETFLOW_WINDOW_LIST = [0.2, 0.5, 1, 2, 4, 5, 6, 8, 10]
+NETFLOW_WINDOW_LIST = [0.1, 0.2, 0.5, 1.0, 2.0, 4.0, 5.0, 6.0, 8.0, 10.0]
+
+for window in NETFLOW_WINDOW_LIST:
+    if not os.path.exists(FLOWS_DIR + f"window_{window}/"):
+        os.makedirs(FLOWS_DIR + f"window_{window}/")
 
 NETFLOW_WINDOW = 0.1
 STOP_TIME = 10

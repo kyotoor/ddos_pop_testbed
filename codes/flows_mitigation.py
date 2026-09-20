@@ -17,6 +17,7 @@ def main():
     start_time = time.time()
     flows_dict = {}
     lock = threading.Lock()
+    ready = threading.Event()
     pred_list = []
 
     cov, mean, std, tam, sigma, bytes_reference_profile, flags_reference_profile = flows_detection.load_model(window_size)
@@ -29,12 +30,15 @@ def main():
         iface = network_interface,
         filter = "tcp or udp",
         prn = packet_handler,
-        store = False
+        store = False,
+        started_callback = ready.set
         )
 
-    start_time_burden = time.perf_counter()
-    start_mem = proc.memory_info().rss / (1024 * 1024)
-    proc.cpu_percent(interval = None)
+    sniffer.start()
+
+    #start_time_burden = time.perf_counter()
+    #start_mem = proc.memory_info().rss / (1024 * 1024)
+    #proc.cpu_percent(interval = None)
 
     cols_stat = ["tcp_flags", "bytes", "pkts", "flow_duration"]
     cols_info = ["bytes_distributed", "flags_distributed"]
@@ -42,10 +46,27 @@ def main():
     bin_edges_bytes = config.BYTES_BIN_EDGES
     bin_edges_flags = config.FLAGS_BIN_EDGES
     
-    sniffer.start()
+    #sniffer.start()
+
+    start_time = time.monotonic()
+    end_time = start_time + stop_time
+    next_run = start_time + window_size
+
+    if not ready.wait(timeout=5):
+        raise RuntimeError("Packet capture did not start within 5 seconds")
 
     while True:
-        time.sleep(window_size)  # Adjust the sleep time as needed
+        # time.sleep(window_size)  # Adjust the sleep time as needed
+
+        wake_time = min(next_run, end_time)
+        time.sleep(max(0.0, wake_time - time.monotonic()))
+        finished = time.monotonic() >= end_time
+
+        if finished: sniffer.stop()
+
+        with lock:
+            current_flows = flows_dict
+            flows_dict = {}
         
         current_flows_stat = [
             [flow[col_stat] for col_stat in cols_stat]
@@ -88,17 +109,19 @@ def main():
             
             print(pred)
             pred_list.extend(pred)
-        
-        flows_dict.clear()
+            
+        next_run = time.monotonic() + window_size
 
-        if time.time() - start_time > stop_time:
-            break
+        #flows_dict.clear()
 
-    sniffer.stop()
+        #if time.time() - start_time > stop_time:
+        #    break
 
-    end_time_burden = time.perf_counter()
-    end_mem = proc.memory_info().rss / (1024 * 1024)
-    cpu_usage = proc.cpu_percent(interval = None)
+    #sniffer.stop()
+
+    #end_time_burden = time.perf_counter()
+    #end_mem = proc.memory_info().rss / (1024 * 1024)
+    #cpu_usage = proc.cpu_percent(interval = None)
     
     # Calculate the detection score
     pred_array = np.array(pred_list, dtype = np.int8)
@@ -106,13 +129,13 @@ def main():
     flows_detection.accuracy(pred_array, true_array)
 
     # Calculate the CPU usage and the memory usage
-    elapsed_time = end_time_burden - start_time_burden
-    mem_difference = end_mem - start_mem
+    #elapsed_time = end_time_burden - start_time_burden
+    #mem_difference = end_mem - start_mem
 
-    print("\n--- CPU and Memory Usage ---")
-    print(f"Time: {elapsed_time:.4f} seconds")
-    print(f"Memory Change: {mem_difference:+.4f} MB (End: {end_mem:.4f} MB)")
-    print(f"Average CPU Usage: {cpu_usage:.4f}%")
+    #print("\n--- CPU and Memory Usage ---")
+    #print(f"Time: {elapsed_time:.4f} seconds")
+    #print(f"Memory Change: {mem_difference:+.4f} MB (End: {end_mem:.4f} MB)")
+    #print(f"Average CPU Usage: {cpu_usage:.4f}%")
 
 
 if __name__ == "__main__":

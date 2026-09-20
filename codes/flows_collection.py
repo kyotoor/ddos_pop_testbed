@@ -1,0 +1,94 @@
+import time
+import socket
+from scapy.all import *
+import packets_to_flows as packets
+import pandas as pd
+import os
+import config
+import threading
+import psutil
+import numpy as np
+import argparse
+import threading
+import pickle
+import queue
+
+def main():
+    proc = psutil.Process(os.getpid())
+    start_time = time.time()
+    flows_dict = {}
+    lock = threading.Lock()
+    ready = threading.Event()
+    q = queue.Queue()
+ 
+    def packet_handler(packet):
+        with lock:
+            packets.process_packets(flows_dict, packet)
+
+    def save_worker():
+        while True:
+            current_flows = q.get()
+            if current_flows is None: 
+                break
+            with open("output/flows/window_" + str(window_size) + "/data_" + str(time.monotonic()) + ".pkl", "wb") as f:
+                pickle.dump(current_flows, f, protocol = pickle.HIGHEST_PROTOCOL)
+            q.task_done()
+
+    sniffer = AsyncSniffer(
+        iface = network_interface,
+        filter= f"src host {ip} and (tcp or udp)",
+        prn = packet_handler,
+        store = False,
+        started_callback = ready.set,
+    )
+
+    worker = threading.Thread(target = save_worker)
+    worker.start()
+    sniffer.start()
+    flows_dict = {}
+    start_time = time.monotonic()
+    end_time = start_time + stop_time
+    next_run = start_time + window_size
+
+    while True:
+        wake_time = min(next_run, end_time)
+        time.sleep(max(0.0, wake_time - time.monotonic()))
+
+        finished = time.monotonic() >= end_time
+
+        if finished:
+            sniffer.stop()
+
+        current_flows = flows_dict
+        flows_dict = {}
+        q.put(current_flows)
+            
+        if finished:
+            break
+
+        next_run += window_size
+        #print(q.qsize())
+    
+    q.join()
+    q.put(None)
+    worker.join()
+
+if __name__ == "__main__":
+    global window_size
+    global ip
+    global stop_time
+    global network_interface
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--ip", required = True)
+    parser.add_argument("--window_size", required = True, type = float, default = 1)
+    args = parser.parse_args()
+    
+    window_size = args.window_size
+    ip = args.ip
+    print(f"IP: {ip}, Window Size: {window_size}")
+
+    stop_time = config.STOP_TIME
+    network_interface = config.NETWORK_INTERFACE
+
+    main()
