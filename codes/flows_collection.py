@@ -28,10 +28,18 @@ def main():
     def save_worker():
         while True:
             current_flows = q.get()
-            if current_flows is None: 
+            
+            if current_flows is None:
+                q.task_done()
                 break
-            with open("output/flows/window_" + str(window_size) + "/data_" + str(time.monotonic()) + ".pkl", "wb") as f:
+            
+            file_path = "output/flows/window_" + str(window_size) + "/ip_" + str(ip) + "/data_" + str(time.monotonic()) + ".pkl"
+            tmp_file_path = file_path + ".tmp"
+
+            with open(tmp_file_path, "wb") as f:
                 pickle.dump(current_flows, f, protocol = pickle.HIGHEST_PROTOCOL)
+
+            os.replace(tmp_file_path, file_path)
             q.task_done()
 
     sniffer = AsyncSniffer(
@@ -61,7 +69,8 @@ def main():
 
         current_flows = flows_dict
         flows_dict = {}
-        q.put(current_flows)
+        if current_flows:
+            q.put(current_flows)
             
         if finished:
             break

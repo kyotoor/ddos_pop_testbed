@@ -1,8 +1,4 @@
-# for IP in "${IP_LIST[@]}"; do
-#     ssh ryosuke@$IP 'python3 -' < attack.py &
-# done
-
-# wait
+#!/bin/bash
 
 # ssh attack list
 PRIVATE_IP_LIST=(

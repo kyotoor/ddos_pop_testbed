@@ -58,10 +58,10 @@ while time.time() - start_time < TOTAL_DURATION:
 
     send(pkt, count = rate, verbose = False)
 
-    print(
-        f"{elapsed:6.1f}s | "
-        f"phase={idx} -> {next_idx} | "
-        f"pps={rate}"
-    )
+    # print(
+    #     f"{elapsed:6.1f}s | "
+    #     f"phase={idx} -> {next_idx} | "
+    #     f"pps={rate}"
+    # )
 
     time.sleep(1)

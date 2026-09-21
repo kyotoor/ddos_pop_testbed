@@ -49,13 +49,27 @@ PACKET_COUNT_HISTOGRAM_OUTPUT = RESULTS_DIR + "packets_count_histogram.png"
 
 # Variables
 NETFLOW_WINDOW_LIST = [0.1, 0.2, 0.5, 1.0, 2.0, 4.0, 5.0, 6.0, 8.0, 10.0]
+PRIVATE_IP_LIST = [
+    "192.168.100.101",
+    "192.168.100.102",
+    "192.168.100.103",
+    "192.168.100.104",
+    "192.168.100.105",
+    "192.168.100.106",
+    "192.168.100.107",
+    "192.168.100.108"
+]
 
 for window in NETFLOW_WINDOW_LIST:
     if not os.path.exists(FLOWS_DIR + f"window_{window}/"):
         os.makedirs(FLOWS_DIR + f"window_{window}/")
+        for ip in PRIVATE_IP_LIST:
+            if not os.path.exists(FLOWS_DIR + f"window_{window}/ip_{ip}/"):
+                os.makedirs(FLOWS_DIR + f"window_{window}/ip_{ip}/")
 
 NETFLOW_WINDOW = 0.1
 STOP_TIME = 10
+INTERVAL_SECOND = 60 * 15
 NETWORK_INTERFACE = "enp0s31f6"
 THRESHOLD_ALPHA = 1
 
