@@ -80,7 +80,7 @@ def main():
                 config.THRESHOLD_ALPHA
             )
 
-            print(pred)
+            #print(pred)
             os.remove(file_path)
 
 if __name__ == "__main__":
@@ -96,9 +96,9 @@ if __name__ == "__main__":
     
     window_size = args.window_size
     ip = args.ip
-    path = "output/flows/window_" + str(window_size) + "/ip_" + str(ip) + "/"
-    print(f"IP: {ip}, Window Size: {window_size}")
+    print(f"IP: {ip}, Window Size: {window_size}, Flow Mitigating...")
 
+    path = "output/flows/window_" + str(window_size) + "/ip_" + str(ip) + "/"
     interval_time = config.INTERVAL_SECOND
     network_interface = config.NETWORK_INTERFACE
 

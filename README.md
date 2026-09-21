@@ -35,13 +35,12 @@ uv run codes/netflow_detection_model_creation.py
 
 ## Experiment
 ```bash
-# Attack Start
-# Priority Model start 
-# Mitigation
-/bin/bash commands/command_attack.sh &
-/bin/bash commands/command_collection.sh &
-/bin/bash commands/command_mitigation.sh &
-uv run codes/flows_priority.py
+/bin/bash commands/command_main.sh
+```
+
+### Evaluation
+```bash
+uv run codes/visualization.py
 ```
 
 [^1]: Education and Research Purpose only. 

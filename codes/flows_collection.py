@@ -12,6 +12,7 @@ import argparse
 import threading
 import pickle
 import queue
+from datetime import datetime
 
 def main():
     proc = psutil.Process(os.getpid())
@@ -20,6 +21,7 @@ def main():
     lock = threading.Lock()
     ready = threading.Event()
     q = queue.Queue()
+    amount_flows_list = []
  
     def packet_handler(packet):
         with lock:
@@ -28,7 +30,7 @@ def main():
     def save_worker():
         while True:
             current_flows = q.get()
-            
+
             if current_flows is None:
                 q.task_done()
                 break
@@ -71,7 +73,13 @@ def main():
         flows_dict = {}
         if current_flows:
             q.put(current_flows)
-            
+
+            print("size of flows_dict:", len(current_flows))
+            amount_flows_list.append({
+                "time": datetime.now(),
+                "counts": len(current_flows)
+            })            
+        
         if finished:
             break
 
@@ -81,6 +89,11 @@ def main():
     q.join()
     q.put(None)
     worker.join()
+
+    save_path = config.AMOUNT_FLOWS_DIR + f"ip_{ip}/time_{time.time()}_amount_flows.pkl"
+
+    with open(save_path, "wb") as file:
+        pickle.dump(amount_flows_list, file, protocol = pickle.HIGHEST_PROTOCOL)
 
 if __name__ == "__main__":
     global window_size
@@ -95,7 +108,7 @@ if __name__ == "__main__":
     
     window_size = args.window_size
     ip = args.ip
-    print(f"IP: {ip}, Window Size: {window_size}")
+    print(f"IP: {ip}, Window Size: {window_size}, Flow Collecting...")
 
     stop_time = config.STOP_TIME
     network_interface = config.NETWORK_INTERFACE

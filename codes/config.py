@@ -10,8 +10,14 @@ PCAP_DIR = "output/pcap/"
 CSV_DIR = "output/csv/"
 FLOWS_DIR = "output/flows/"
 DETECTION_MODEL_DIR = "output/detection_model/"
+CPU_USAGE_DIR = "output/cpu_usage/"
 
 RESULTS_DIR = "results/"
+FIGURES_DIR = "results/figures/"
+MAHALANOBIS_DIR = "results/mahalanobis/"
+AMOUNT_FLOWS_DIR = "results/amount_flows/"
+AMOUNT_PACKETS_DIR = "results/amount_packets/"
+
 
 if not os.path.exists(DATA_DIR):
     os.makedirs(DATA_DIR)
@@ -29,6 +35,16 @@ if not os.path.exists(RESULTS_DIR):
     os.makedirs(RESULTS_DIR)
 if not os.path.exists(FLOWS_DIR):
     os.makedirs(FLOWS_DIR)
+if not os.path.exists(CPU_USAGE_DIR):
+    os.makedirs(CPU_USAGE_DIR)
+if not os.path.exists(MAHALANOBIS_DIR):
+    os.makedirs(MAHALANOBIS_DIR)
+if not os.path.exists(AMOUNT_FLOWS_DIR):
+    os.makedirs(AMOUNT_FLOWS_DIR)
+if not os.path.exists(AMOUNT_PACKETS_DIR):
+    os.makedirs(AMOUNT_PACKETS_DIR)
+if not os.path.exists(FIGURES_DIR):
+    os.makedirs(FIGURES_DIR)
 
 # Files input
 CSV_FILE_SUSPICIOUS = ORIGINAL_DIR + "20241119_anomalous_suspicious.csv"
@@ -42,6 +58,7 @@ CHECKPOINT_INTERVAL = 60
 # Files output
 PCAP_FILE_OUTPUT = PCAP_DIR + "benign_only.pcap"
 CSV_FILE_SNIFF_OUTPUT = CSV_DIR + "benign_only_flow_sniff.csv"
+
 DETECTION_RATE_OUTPUT = RESULTS_DIR + "detection_rate.csv"
 DETECTION_CM_OUTPUT = RESULTS_DIR + "confusion_matrix.csv"
 PACKET_COUNT_HISTORY_OUTPUT = RESULTS_DIR + "packet_count_history.pkl"
@@ -60,6 +77,7 @@ PRIVATE_IP_LIST = [
     "192.168.100.108"
 ]
 
+# Directories for flows collection and mitigation
 for window in NETFLOW_WINDOW_LIST:
     if not os.path.exists(FLOWS_DIR + f"window_{window}/"):
         os.makedirs(FLOWS_DIR + f"window_{window}/")
@@ -67,9 +85,30 @@ for window in NETFLOW_WINDOW_LIST:
             if not os.path.exists(FLOWS_DIR + f"window_{window}/ip_{ip}/"):
                 os.makedirs(FLOWS_DIR + f"window_{window}/ip_{ip}/")
 
+# Directories for CPU usage collection
+for ip in PRIVATE_IP_LIST:
+    if not os.path.exists(CPU_USAGE_DIR + f"ip_{ip}/"):
+        os.makedirs(CPU_USAGE_DIR + f"ip_{ip}/")
+
+# Directories for Mahalanobis distance results
+for window in NETFLOW_WINDOW_LIST:
+    if not os.path.exists(MAHALANOBIS_DIR + f"window_{window}/"):
+        os.makedirs(MAHALANOBIS_DIR + f"window_{window}/")
+
+# Directories for amount of flows results
+for ip in PRIVATE_IP_LIST:
+    if not os.path.exists(AMOUNT_FLOWS_DIR + f"ip_{ip}/"):
+        os.makedirs(AMOUNT_FLOWS_DIR + f"ip_{ip}/")
+
+# Directories for amount of packets results
+for ip in PRIVATE_IP_LIST:
+    if not os.path.exists(AMOUNT_PACKETS_DIR + f"ip_{ip}/"):
+        os.makedirs(AMOUNT_PACKETS_DIR + f"ip_{ip}/")
+
 NETFLOW_WINDOW = 0.1
 STOP_TIME = 10
-INTERVAL_SECOND = 60 * 15
+# INTERVAL_SECOND = 60 * 15
+INTERVAL_SECOND = 10
 NETWORK_INTERFACE = "enp0s31f6"
 THRESHOLD_ALPHA = 1
 

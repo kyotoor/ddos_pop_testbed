@@ -11,6 +11,7 @@ dependencies = [
     "matplotlib>=3.10.9",
     "numpy>=2.4.4",
     "pandas>=3.0.2",
+    "psrecord[plot]>=1.4",
     "psutil>=7.2.2",
     "pyshark>=0.6",
     "scapy>=2.7.0",
