@@ -41,6 +41,8 @@ def main():
 
             file_path = os.path.join(path, file)
 
+            if file.endswith(".tmp"): continue
+
             with open(file_path, "rb") as f:    
                 current_flows = pickle.load(f)
 
