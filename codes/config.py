@@ -1,28 +1,35 @@
 import os
 import numpy as np
 
-# Directory
+## Directory
+
+# Data
 DATA_DIR = "data/"
 ORIGINAL_DIR = "data/original/"
-
+# Output
 OUTPUT_DIR = "output/"
 PCAP_DIR = "output/pcap/"
 CSV_DIR = "output/csv/"
 FLOWS_DIR = "output/flows/"
 DETECTION_MODEL_DIR = "output/detection_model/"
 CPU_USAGE_DIR = "output/cpu_usage/"
-
+# Results
 RESULTS_DIR = "results/"
 FIGURES_DIR = "results/figures/"
+FIGURES_FLOWS_DIR = "results/figures/flows/"
+FIGURES_PACKETS_DIR = "results/figures/packets/"
+FIGURES_CPU_USAGE_DIR = "results/figures/cpu_usage/"
 MAHALANOBIS_DIR = "results/mahalanobis/"
 AMOUNT_FLOWS_DIR = "results/amount_flows/"
 AMOUNT_PACKETS_DIR = "results/amount_packets/"
-
-
+# Models
+MODELS_DIR = "models/"
+ 
 if not os.path.exists(DATA_DIR):
     os.makedirs(DATA_DIR)
 if not os.path.exists(ORIGINAL_DIR):
     os.makedirs(ORIGINAL_DIR)
+
 if not os.path.exists(OUTPUT_DIR):
     os.makedirs(OUTPUT_DIR)
 if not os.path.exists(PCAP_DIR):
@@ -31,12 +38,13 @@ if not os.path.exists(CSV_DIR):
     os.makedirs(CSV_DIR)
 if not os.path.exists(DETECTION_MODEL_DIR):
     os.makedirs(DETECTION_MODEL_DIR)
-if not os.path.exists(RESULTS_DIR):
-    os.makedirs(RESULTS_DIR)
 if not os.path.exists(FLOWS_DIR):
     os.makedirs(FLOWS_DIR)
 if not os.path.exists(CPU_USAGE_DIR):
     os.makedirs(CPU_USAGE_DIR)
+
+if not os.path.exists(RESULTS_DIR):
+    os.makedirs(RESULTS_DIR)
 if not os.path.exists(MAHALANOBIS_DIR):
     os.makedirs(MAHALANOBIS_DIR)
 if not os.path.exists(AMOUNT_FLOWS_DIR):
@@ -45,6 +53,15 @@ if not os.path.exists(AMOUNT_PACKETS_DIR):
     os.makedirs(AMOUNT_PACKETS_DIR)
 if not os.path.exists(FIGURES_DIR):
     os.makedirs(FIGURES_DIR)
+if not os.path.exists(FIGURES_FLOWS_DIR):
+    os.makedirs(FIGURES_FLOWS_DIR)
+if not os.path.exists(FIGURES_PACKETS_DIR):
+    os.makedirs(FIGURES_PACKETS_DIR)
+if not os.path.exists(FIGURES_CPU_USAGE_DIR):
+    os.makedirs(FIGURES_CPU_USAGE_DIR)
+
+if not os.path.exists(MODELS_DIR):
+    os.makedirs(MODELS_DIR)
 
 # Files input
 CSV_FILE_SUSPICIOUS = ORIGINAL_DIR + "20241119_anomalous_suspicious.csv"
@@ -61,8 +78,8 @@ CSV_FILE_SNIFF_OUTPUT = CSV_DIR + "benign_only_flow_sniff.csv"
 
 DETECTION_RATE_OUTPUT = RESULTS_DIR + "detection_rate.csv"
 DETECTION_CM_OUTPUT = RESULTS_DIR + "confusion_matrix.csv"
-PACKET_COUNT_HISTORY_OUTPUT = RESULTS_DIR + "packet_count_history.pkl"
-PACKET_COUNT_HISTOGRAM_OUTPUT = RESULTS_DIR + "packets_count_histogram.png"
+#PACKET_COUNT_HISTORY_OUTPUT = RESULTS_DIR + "packet_count_history.pkl"
+#PACKET_COUNT_HISTOGRAM_OUTPUT = RESULTS_DIR + "packets_count_histogram.png"
 
 # Variables
 NETFLOW_WINDOW_LIST = [0.1, 0.2, 0.5, 1.0, 2.0, 4.0, 5.0, 6.0, 8.0, 10.0]
@@ -99,11 +116,6 @@ for window in NETFLOW_WINDOW_LIST:
 for ip in PRIVATE_IP_LIST:
     if not os.path.exists(AMOUNT_FLOWS_DIR + f"ip_{ip}/"):
         os.makedirs(AMOUNT_FLOWS_DIR + f"ip_{ip}/")
-
-# Directories for amount of packets results
-for ip in PRIVATE_IP_LIST:
-    if not os.path.exists(AMOUNT_PACKETS_DIR + f"ip_{ip}/"):
-        os.makedirs(AMOUNT_PACKETS_DIR + f"ip_{ip}/")
 
 NETFLOW_WINDOW = 0.1
 STOP_TIME = 10

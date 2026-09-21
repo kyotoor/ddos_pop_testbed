@@ -5,7 +5,7 @@ import config
 
 # flows figure
 for ip in config.PRIVATE_IP_LIST:
-    output_path = config.FIGURES_DIR + f"flows_{ip}.png"
+    output_path = config.FIGURES_FLOWS_DIR + f"flows_{ip}.png"
 
     history_flows = []
     dir_path = config.AMOUNT_FLOWS_DIR + f"ip_{ip}/"
@@ -22,12 +22,73 @@ for ip in config.PRIVATE_IP_LIST:
     plt.bar(times, counts, width = 0.000005)
 
     plt.xlabel("Time")
-    plt.ylabel("Flows Counts")
+    plt.ylabel("Flows Count")
     plt.xticks(rotation = 45)
     plt.tight_layout()
     plt.savefig(output_path, dpi = 150)
-    
+    plt.close()
 
+    #print("Check", output_path)
+    
+# packets figure
+dir_pakets_path = config.AMOUNT_PACKETS_DIR
+out_packets_path = config.FIGURES_PACKETS_DIR + "packets_count.png"
+history_packets = []
+
+for file in os.listdir(dir_pakets_path):
+    with open(dir_pakets_path + file, "rb") as f:
+        data = pickle.load(f)
+    history_packets.extend(data[:])
+
+
+history_packets.sort(key = lambda x: x["time"])
+times = [x["time"] for x in history_packets]
+ips = history_packets[0]["counts"].keys()
+
+for ip in ips:
+    counts = [x["counts"][ip] for x in history_packets]
+
+    plt.plot(
+        times,
+        counts,
+        label = ip
+    )
+
+plt.xlabel("Time")
+plt.ylabel("Packets Count")
+plt.legend()
+plt.grid()
+plt.xticks(rotation = 45)
+plt.tight_layout()
+plt.savefig(out_packets_path, dpi = 150)
+
+#print("history_packets:", history_packets)
+#print(history_packets)
+    # print(data)
+    # print(file)
+
+# for ip in config.PRIVATE_IP_LIST:
+#     output_path = config.FIGURES_DIR + f"packets_{ip}.png"
+
+#     history_packets = []
+#     dir_path = config.AMOUNT_PACKETS_DIR + f"ip_{ip}/"
+
+#     for file in os.listdir(dir_path):
+#         with open(dir_path + file, "rb") as f:
+#             data = pickle.load(f)
+#         history_packets.append(data[:])
+
+#     flat = [item for batch in history_packets for item in batch]
+#     times = [item["time"] for item in flat]
+#     counts = [item["counts"] for item in flat]
+
+#     plt.bar(times, counts, width = 0.000005)
+
+#     plt.xlabel("Time")
+#     plt.ylabel("Packets Counts")
+#     plt.xticks(rotation = 45)
+#     plt.tight_layout()
+#     plt.savefig(output_path, dpi = 150)
 
 # output_path = config.PACKET_COUNT_HISTOGRAM_OUTPUT
 

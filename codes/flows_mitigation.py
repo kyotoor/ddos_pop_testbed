@@ -29,7 +29,7 @@ def main():
     bin_edges_bytes = config.BYTES_BIN_EDGES
     bin_edges_flags = config.FLAGS_BIN_EDGES
 
-    while time.time() - start_time < interval_time:
+    while time.time() - start_time < interval_time or any(os.scandir(path)):
 
         is_empty = not any(os.scandir(path))
 

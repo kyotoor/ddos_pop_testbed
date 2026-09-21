@@ -1,7 +1,7 @@
-from scapy.all import *
+from scapy.all import AsyncSniffer, IP
 import time
 from datetime import datetime
-import os
+import threading
 import pickle
 import config
 
@@ -16,44 +16,43 @@ packet_count = {
     "192.168.100.108": 0,
 }
 
-output_path = config.PACKET_COUNT_HISTORY_OUTPUT
-
-def save_history(history, output_path):
-    with open(output_path, "wb") as file:
-        pickle.dump(history, file, protocol=pickle.HIGHEST_PROTOCOL)
+lock = threading.Lock()
+history = []
 
 def packet_handler(packet):
     if IP in packet:
-        key = packet[IP].src
+        src_ip = packet[IP].src
+        if src_ip in packet_count:
+            with lock:
+                packet_count[src_ip] += 1
 
-        if key in packet_count:
-            packet_count[key] += 1
 
-history = []
+sniffer = AsyncSniffer(
+    iface = config.NETWORK_INTERFACE,
+    prn = packet_handler,
+    store = False,
+)
 
-start_time = time.time()
-end_time = start_time + config.END
+sniffer.start()
 
-while time.time() < end_time:
-    remaining = end_time - time.time()
-    
-    if remaining > config.INTERVAL:
-        timeout = config.INTERVAL
-    else:
-        timeout = remaining
-    
-    sniff(prn = packet_handler, store = False, timeout = timeout)
+start_time = time.monotonic()
 
-    data = dict(packet_count)
+while time.monotonic() - start_time < config.STOP_TIME:
 
-    for k in packet_count:
-        packet_count[k] = 0
+    time.sleep(1)
 
-    history.append({
-        "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        "counts": data,
-    })
+    with lock:
+        history.append({
+            "time": datetime.now(),
+            "counts": dict(packet_count),
+        })
 
-# final save
-save_history(history, output_path)
+        for ip in packet_count:
+            packet_count[ip] = 0
 
+sniffer.stop()
+
+output_path = config.AMOUNT_PACKETS_DIR + f"time_{time.time()}_amount_packets.pkl"
+
+with open(output_path, "wb") as file:
+    pickle.dump(history, file, protocol = pickle.HIGHEST_PROTOCOL)
