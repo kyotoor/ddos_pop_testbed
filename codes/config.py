@@ -19,6 +19,7 @@ FIGURES_DIR = "results/figures/"
 FIGURES_FLOWS_DIR = "results/figures/flows/"
 FIGURES_PACKETS_DIR = "results/figures/packets/"
 FIGURES_CPU_USAGE_DIR = "results/figures/cpu_usage/"
+FIGURES_MAHALANOBIS_DIR = "results/figures/mahalanobis/"
 MAHALANOBIS_DIR = "results/mahalanobis/"
 AMOUNT_FLOWS_DIR = "results/amount_flows/"
 AMOUNT_PACKETS_DIR = "results/amount_packets/"
@@ -59,6 +60,8 @@ if not os.path.exists(FIGURES_PACKETS_DIR):
     os.makedirs(FIGURES_PACKETS_DIR)
 if not os.path.exists(FIGURES_CPU_USAGE_DIR):
     os.makedirs(FIGURES_CPU_USAGE_DIR)
+if not os.path.exists(FIGURES_MAHALANOBIS_DIR):
+    os.makedirs(FIGURES_MAHALANOBIS_DIR)
 
 if not os.path.exists(MODELS_DIR):
     os.makedirs(MODELS_DIR)
@@ -108,9 +111,9 @@ for ip in PRIVATE_IP_LIST:
         os.makedirs(CPU_USAGE_DIR + f"ip_{ip}/")
 
 # Directories for Mahalanobis distance results
-for window in NETFLOW_WINDOW_LIST:
-    if not os.path.exists(MAHALANOBIS_DIR + f"window_{window}/"):
-        os.makedirs(MAHALANOBIS_DIR + f"window_{window}/")
+# for window in NETFLOW_WINDOW_LIST:
+#     if not os.path.exists(MAHALANOBIS_DIR + f"window_{window}/"):
+#         os.makedirs(MAHALANOBIS_DIR + f"window_{window}/")
 
 # Directories for amount of flows results
 for ip in PRIVATE_IP_LIST:

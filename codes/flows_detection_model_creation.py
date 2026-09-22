@@ -36,14 +36,15 @@ for i in range(0, len(config.NETFLOW_WINDOW_LIST), 1):
     md_normal = np.sqrt(np.sum(temp * diff, axis = 1))
     sigma = np.std(md_normal, ddof = 1)
 
-    plt.hist(md_normal, bins = 200)
+    np.save(config.MAHALANOBIS_DIR + f"md_normal_{config.NETFLOW_WINDOW_LIST[i]}.npy", md_normal)
+    plt.hist(md_normal)
     plt.xlabel("Mahalanobis Distance")
     plt.ylabel("Frequency")
-    plt.xlim(-2, 40)
-    plt.ylim(0, 100)
+    #plt.xlim(-2, 40)
+    #plt.ylim(0, 100)
 
     plt.title("Distribution of Mahalanobis Distance for Benign Samples")
-    plt.savefig(config.RESULTS_DIR + "md_histogram" + str(config.NETFLOW_WINDOW_LIST[i]) + ".png")
+    plt.savefig(config.FIGURES_MAHALANOBIS_DIR + f"md_histogram_{config.NETFLOW_WINDOW_LIST[i]}.png")
     plt.clf()
 
     # print(mean.shape, std.shape, profile_average.shape, cov.shape, sigma)
@@ -55,27 +56,12 @@ for i in range(0, len(config.NETFLOW_WINDOW_LIST), 1):
     np.save(config.DETECTION_MODEL_DIR + f"sigma_{config.NETFLOW_WINDOW_LIST[i]}.npy", sigma)
 
     # information model analysis
-    #print("Information model analysis for window size of " + str(config.NETFLOW_WINDOW_LIST[i]))
     info_cols = ["bytes_distributed", "flags_distributed"]
     data_pd_info = data_pd[info_cols].map(ast.literal_eval)
     data_np_info = data_pd_info.to_numpy()
 
-    #bytes_values = np.concatenate(data_np_info[:, 0]).astype(float)
-    #flags_values = np.concatenate(data_np_info[:, 1]).astype(float)
-    #print("Bytes values:", np.min(bytes_values), np.max(bytes_values), np.mean(bytes_values), np.std(bytes_values))
-    #print("Flags values:", np.min(flags_values), np.max(flags_values), np.mean(flags_values), np.std(flags_values))
-
     bin_edges_bytes = config.BYTES_BIN_EDGES
     bin_edges_flags = config.FLAGS_BIN_EDGES
-    # bin_edges_flags = np.histogram_bin_edges(flags_values, bins = 10)
-    # bin_edges_bytes = np.histogram_bin_edges(bytes_values, bins = "fd")
-    # bin_edges_flags = np.histogram_bin_edges(flags_values, bins = "fd")
-
-    # print("Bin edges for bytes distribution:" + str(bin_edges_bytes))
-    # print("Bin edges for flags distribution:" + str(bin_edges_flags))
-
-    # np.save(config.DETECTION_MODEL_DIR + f"bin_edges_bytes_{config.NETFLOW_WINDOW_LIST[i]}.npy", bin_edges_bytes)
-    # np.save(config.DETECTION_MODEL_DIR + f"bin_edges_flags_{config.NETFLOW_WINDOW_LIST[i]}.npy", bin_edges_flags)
 
     bytes_hist = np.zeros((data_np_info.shape[0], len(bin_edges_bytes) - 1))
     flags_hist = np.zeros((data_np_info.shape[0], len(bin_edges_flags) - 1))
@@ -93,17 +79,6 @@ for i in range(0, len(config.NETFLOW_WINDOW_LIST), 1):
         bytes_hist[j, :] = p_bytes
         flags_hist[j, :] = p_flags
 
-    # k-medoids clustering
-    # rng = np.random.default_rng(0)
-
-    # indices = rng.choice(
-    #     bytes_hist.shape[0],
-    #     size = 10000,
-    #     replace = False
-    # )
-
-    # bytes_hist_sample = bytes_hist[indices]
-    # flags_hist_sample = flags_hist[indices]
     bytes_hist_sample = np.unique(bytes_hist, axis=0)
     flags_hist_sample = np.unique(flags_hist, axis=0)
 
@@ -124,9 +99,6 @@ for i in range(0, len(config.NETFLOW_WINDOW_LIST), 1):
     print("Clustering from " + str(bytes_hist_sample.shape[0]) + " samples for bytes distribution")
     print("Clustering from " + str(flags_hist_sample.shape[0]) + " samples for flags distribution")
 
-    # print("Flags histogram samples:")
-    # print(flags_hist_sample)
-
     bytes_kmedoids.fit(bytes_hist_sample)
     flags_kmedoids.fit(flags_hist_sample)
 
@@ -135,11 +107,6 @@ for i in range(0, len(config.NETFLOW_WINDOW_LIST), 1):
 
     bytes_reference_profiles = bytes_hist_sample[bytes_medoid_indices]
     flags_reference_profiles = flags_hist_sample[flags_medoid_indices]
-
-    #print("Reference profiles for bytes distribution:")
-    #print(bytes_reference_profiles)
-    #print("Reference profiles for flags distribution:")
-    #print(flags_reference_profiles)
 
     np.save(config.DETECTION_MODEL_DIR + f"bytes_reference_profiles_{config.NETFLOW_WINDOW_LIST[i]}.npy", bytes_reference_profiles)
     np.save(config.DETECTION_MODEL_DIR + f"flags_reference_profiles_{config.NETFLOW_WINDOW_LIST[i]}.npy", flags_reference_profiles)

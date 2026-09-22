@@ -2,7 +2,7 @@
 In this project, I created a DDoS attack mitigation testbed. It is a PoC (Proof of Concept) of my proposal at PoP (Point of Presence) of CDN (Content Delivery Network). See [blank](url) for the paper.
 
 ## Requirements and Setup for the Environment
-You need to have uv [^2] and wget [^3] on your mitigation machine. You need to have native 3.x python to attack machines.
+You need to have uv [^2] and wget [^3] on your mitigation machine. You need to have native 3.x python to attack machines. And needed 16GB+ memory for build the detection models.
 
 ```bash
 git clone https://github.com/kyotoor/ddos_pop_testbed.git
@@ -30,13 +30,14 @@ uv run codes/flows_collection_pcap.py
 
 ## Create the detection models
 ```bash
-uv run codes/netflow_detection_model_creation.py
+uv run codes/flows_detection_model_creation.py
 ```
 
 ## Experiment
 ```bash
 /bin/bash commands/command_main.sh
 ```
+# ここでどうやってアップデートさせるかかあ．まあがんばるかあ．
 
 ### Evaluation
 ```bash
