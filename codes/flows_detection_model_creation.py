@@ -36,19 +36,18 @@ for i in range(0, len(config.NETFLOW_WINDOW_LIST), 1):
     md_normal = np.sqrt(np.sum(temp * diff, axis = 1))
     sigma = np.std(md_normal, ddof = 1)
 
-    np.save(config.MAHALANOBIS_DIR + f"md_normal_{config.NETFLOW_WINDOW_LIST[i]}.npy", md_normal)
-    plt.hist(md_normal)
-    plt.xlabel("Mahalanobis Distance")
-    plt.ylabel("Frequency")
-    #plt.xlim(-2, 40)
-    #plt.ylim(0, 100)
+    # plt.hist(md_normal)
+    # plt.xlabel("Mahalanobis Distance")
+    # plt.ylabel("Frequency")
+    # #plt.xlim(-2, 40)
+    # #plt.ylim(0, 100)
 
-    plt.title("Distribution of Mahalanobis Distance for Benign Samples")
-    plt.savefig(config.FIGURES_MAHALANOBIS_DIR + f"md_histogram_{config.NETFLOW_WINDOW_LIST[i]}.png")
-    plt.clf()
+    # plt.title("Distribution of Mahalanobis Distance for Benign Samples")
+    # plt.savefig(config.FIGURES_MAHALANOBIS_DIR + f"md_histogram_{config.NETFLOW_WINDOW_LIST[i]}.png")
+    # plt.clf()
 
     # print(mean.shape, std.shape, profile_average.shape, cov.shape, sigma)
-
+    np.save(config.MAHALANOBIS_DIR + f"md_normal_{config.NETFLOW_WINDOW_LIST[i]}.npy", md_normal)
     np.save(config.DETECTION_MODEL_DIR + f"tam_{config.NETFLOW_WINDOW_LIST[i]}.npy", profile_average)
     np.save(config.DETECTION_MODEL_DIR + f"cov_{config.NETFLOW_WINDOW_LIST[i]}.npy", cov)
     np.save(config.DETECTION_MODEL_DIR + f"mean_{config.NETFLOW_WINDOW_LIST[i]}.npy", mean)
