@@ -2,6 +2,7 @@ import pickle
 import os
 import matplotlib.pyplot as plt
 import config
+import numpy as np
 
 # flows figure
 for ip in config.PRIVATE_IP_LIST:
@@ -27,8 +28,6 @@ for ip in config.PRIVATE_IP_LIST:
     plt.tight_layout()
     plt.savefig(output_path, dpi = 150)
     plt.close()
-
-    #print("Check", output_path)
     
 # packets figure
 dir_pakets_path = config.AMOUNT_PACKETS_DIR
@@ -61,3 +60,22 @@ plt.grid()
 plt.xticks(rotation = 45)
 plt.tight_layout()
 plt.savefig(out_packets_path, dpi = 150)
+plt.close()
+
+# mahalanobis distance figure
+for window in config.NETFLOW_WINDOW_LIST:
+    load_path = config.MAHALANOBIS_DIR + f"md_normal_{window}.npy"
+    output_path = config.FIGURES_MAHALANOBIS_DIR + f"md_histogram_{window}.png"
+
+    md_normal = np.load(load_path)
+
+    plt.hist(md_normal, bins = 2000, alpha = 0.7, rwidth = 0.8)
+    plt.xlim(0, 150)
+    plt.ylim(0, 100000)
+    plt.xlabel("Mahalanobis Distance")
+    plt.ylabel("Frequency")
+    plt.title(f"Normal Distribution - Window {window}")
+    plt.savefig(output_path, dpi = 150)
+    plt.close()
+
+# CPU usage figure
