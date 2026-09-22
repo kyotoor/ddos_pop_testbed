@@ -74,7 +74,7 @@ def main():
         if current_flows:
             q.put(current_flows)
 
-            print("size of flows_dict:", len(current_flows))
+            #print("size of flows_dict:", len(current_flows))
             amount_flows_list.append({
                 "time": datetime.now(),
                 "counts": len(current_flows)

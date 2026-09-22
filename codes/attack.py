@@ -9,8 +9,7 @@ random.seed(43)
 TARGET_IP = "192.168.100.109"
 TARGET_PORT = 80
 INTERVAL = 5
-TOTAL_DURATION = 100
-END = 100
+TOTAL_DURATION = 20
 
 profile = [
     100,
@@ -64,4 +63,4 @@ while time.time() - start_time < TOTAL_DURATION:
     #     f"pps={rate}"
     # )
 
-    time.sleep(1)
+    time.sleep(0.05)

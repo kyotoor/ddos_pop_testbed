@@ -1,12 +1,12 @@
 #!/bin/bash
+source commands/config.sh
 
-uv run codes/flows_collection.py --ip "192.168.100.101" --window_size 0.5 &
-# uv run codes/flows_collection.py --ip "192.168.100.102" --window_size 0.1 &
-# uv run codes/flows_collection.py --ip "192.168.100.103" --window_size 0.1 &
-# uv run codes/flows_collection.py --ip "192.168.100.104" --window_size 0.1 &
-# uv run codes/flows_collection.py --ip "192.168.100.105" --window_size 0.1 &
-# uv run codes/flows_collection.py --ip "192.168.100.106" --window_size 0.1 &
-# uv run codes/flows_collection.py --ip "192.168.100.107" --window_size 0.1 &
-# uv run codes/flows_collection.py --ip "192.168.100.108" --window_size 0.1 &
+for i in "${!PRIVATE_IP_LIST[@]}"; do
+    IP="${PRIVATE_IP_LIST[i]}"
+    WINDOW_SIZE="${WINDOW_SIZE_LIST[i]}"
+    
+    uv run codes/flows_collection.py --ip "$IP"\
+        --window_size ${WINDOW_SIZE} &
+done
 
 wait

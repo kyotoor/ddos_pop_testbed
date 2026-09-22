@@ -9,6 +9,7 @@ git clone https://github.com/kyotoor/ddos_pop_testbed.git
 cd ddos_pop_testbed
 uv venv --python "$(cat .python-version)"
 uv sync --frozen
+/bin/bash commands/command_setup.sh
 ```
 
 ## Benign Dataset Preparation

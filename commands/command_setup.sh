@@ -29,12 +29,12 @@ do
     echo "$PRIVATE_IP"
 
     ssh -i /home/ryosuke/.ssh/naist/id_rsa ryosuke@$IP "
-        # sudo apt update
-        # sudo apt upgrade -y
-        # sudo apt install hping3 -y
+        sudo apt update
+        sudo apt upgrade -y
+        sudo apt install hping3 -y
 
         sudo ip addr add ${PRIVATE_IP}/24 dev eth0
-        # sudo apt install python3-scapy
+        sudo apt install python3-scapy
     "    
 done
 
