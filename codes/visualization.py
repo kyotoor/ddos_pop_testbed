@@ -3,6 +3,7 @@ import os
 import matplotlib.pyplot as plt
 import config
 import numpy as np
+import pandas as pd
 
 # flows figure
 for ip in config.PRIVATE_IP_LIST:
@@ -38,7 +39,6 @@ for file in os.listdir(dir_pakets_path):
     with open(dir_pakets_path + file, "rb") as f:
         data = pickle.load(f)
     history_packets.extend(data[:])
-
 
 history_packets.sort(key = lambda x: x["time"])
 times = [x["time"] for x in history_packets]
@@ -80,4 +80,88 @@ for window in config.NETFLOW_WINDOW_LIST:
     plt.close()
 """
 
-# CPU usage figure
+# CPU usage figure and relation of the packets
+dir_cpu_path = config.CPU_USAGE_DIR
+
+
+
+
+dir_pakets_path = config.AMOUNT_PACKETS_DIR
+history_packets = []
+
+for file in os.listdir(dir_pakets_path):
+    with open(dir_pakets_path + file, "rb") as f:
+        data = pickle.load(f)
+    history_packets.extend(data[:])
+    
+history_packets.sort(key = lambda x: x["time"])
+times = [x["time"] for x in history_packets]
+ips = history_packets[0]["counts"].keys()
+
+for ip in ips:
+    load_ip_path = config.CPU_USAGE_DIR + f"ip_{ip}/"
+    files = os.listdir(load_ip_path)
+    df_list = []
+    
+    for file in files:
+        if file.endswith(".csv"):
+            file_path = os.path.join(load_ip_path, file)
+            file_timestamp = os.path.getmtime(file_path)
+            file_datetime_utc = pd.to_datetime(file_timestamp, unit = "s", utc = False)
+            file_datetime = file_datetime_utc + pd.Timedelta(hours = 9)
+    
+            load_csv = pd.read_csv(
+                os.path.join(load_ip_path, file),
+                sep = r"\s+",
+                comment = "#",
+                header = None,
+                names = ["elapsed_seconds", "cpu_usage", "real_mb", "virtual_mb"],
+            )
+            
+            total_elapsed = load_csv["elapsed_seconds"].iloc[-1]
+            start_datetime = file_datetime - pd.to_timedelta(total_elapsed, unit = "s")
+
+            load_csv["datetime"] = start_datetime - pd.to_timedelta(
+                load_csv["elapsed_seconds"], unit="s"
+            )
+
+            df_list.append(load_csv)
+
+    combined_df = pd.concat(df_list, ignore_index = True)
+    counts = [x["counts"][ip] for x in history_packets]
+    #print(times)
+    #print(combined_df["datetime"])
+
+    fig, ax1 = plt.subplots(figsize=(10, 6))
+    ax1.bar(
+        times,
+        counts,
+        color="skyblue",
+        alpha=0.6,
+        width = 0.000005,
+        label=f"Packets ({ip})",
+    )
+    ax1.set_xlabel("Time")
+    ax1.set_ylabel("Packet Count", color="blue")
+    ax1.tick_params(axis="y", labelcolor="blue")
+
+    ax2 = ax1.twinx()
+    ax2.plot(
+        combined_df["datetime"],
+        combined_df["cpu_usage"],
+        color="red",
+        marker="o",
+        linewidth=2,
+        label=f"CPU ({ip})",
+    )
+    ax2.set_ylabel("CPU Usage (%)", color="red")
+    ax2.tick_params(axis="y", labelcolor="red")
+
+
+    plt.title(f"IP: {ip} - Packet Count vs CPU Usage")
+    h1, l1 = ax1.get_legend_handles_labels()
+    h2, l2 = ax2.get_legend_handles_labels()
+    ax1.legend(h1 + h2, l1 + l2, loc="upper left")
+    plt.tight_layout()
+    plt.savefig(config.FIGURES_CPU_USAGE_DIR + f"ip_{ip}_packet_cpu.png", dpi = 150)
+    plt.close()
