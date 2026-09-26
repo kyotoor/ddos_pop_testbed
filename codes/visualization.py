@@ -82,10 +82,6 @@ for window in config.NETFLOW_WINDOW_LIST:
 
 # CPU usage figure and relation of the packets
 dir_cpu_path = config.CPU_USAGE_DIR
-
-
-
-
 dir_pakets_path = config.AMOUNT_PACKETS_DIR
 history_packets = []
 
@@ -108,7 +104,7 @@ for ip in ips:
             file_path = os.path.join(load_ip_path, file)
             file_timestamp = os.path.getmtime(file_path)
             file_datetime_utc = pd.to_datetime(file_timestamp, unit = "s", utc = False)
-            file_datetime = file_datetime_utc + pd.Timedelta(hours = 9)
+            file_datetime = file_datetime_utc - pd.Timedelta(hours = 9)
     
             load_csv = pd.read_csv(
                 os.path.join(load_ip_path, file),
@@ -119,7 +115,7 @@ for ip in ips:
             )
             
             total_elapsed = load_csv["elapsed_seconds"].iloc[-1]
-            start_datetime = file_datetime - pd.to_timedelta(total_elapsed, unit = "s")
+            start_datetime = file_datetime + pd.to_timedelta(total_elapsed, unit = "s")
 
             load_csv["datetime"] = start_datetime - pd.to_timedelta(
                 load_csv["elapsed_seconds"], unit="s"
@@ -129,8 +125,7 @@ for ip in ips:
 
     combined_df = pd.concat(df_list, ignore_index = True)
     counts = [x["counts"][ip] for x in history_packets]
-    #print(times)
-    #print(combined_df["datetime"])
+    print("Average CPU Usage for IP {}: {:.2f}%".format(ip, combined_df["cpu_usage"].mean()))
 
     fig, ax1 = plt.subplots(figsize=(10, 6))
     ax1.bar(

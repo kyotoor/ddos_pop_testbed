@@ -9,7 +9,7 @@ random.seed(43)
 TARGET_IP = "192.168.100.109"
 TARGET_PORT = 80
 INTERVAL = 5
-TOTAL_DURATION = 20
+TOTAL_DURATION = 30
 
 profile = [
     100,

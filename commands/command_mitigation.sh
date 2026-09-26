@@ -7,8 +7,8 @@ for i in "${!PRIVATE_IP_LIST[@]}"; do
 
     uv run psrecord \
         "uv run codes/flows_mitigation.py --ip "$IP" --window_size ${WINDOW_SIZE}" \
-        --log "output/cpu_usage/ip_${IP}/${TIME}.csv" \
-        --plot "output/cpu_usage/ip_${IP}/${TIME}.png" \
+        --log "results/cpu_usage/ip_${IP}/${TIME}.csv" \
+        --plot "results/cpu_usage/ip_${IP}/${TIME}.png" \
         --interval "${RECORD_INTERVAL}" \
         --include-children &
         

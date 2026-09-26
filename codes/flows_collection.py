@@ -35,7 +35,8 @@ def main():
                 q.task_done()
                 break
             
-            file_path = "output/flows/window_" + str(window_size) + "/ip_" + str(ip) + "/data_" + str(time.monotonic()) + ".pkl"
+            #file_path = "output/flows/window_" + str(window_size) + "/ip_" + str(ip) + "/data_" + str(time.monotonic()) + ".pkl"
+            file_path = config.FLOWS_DIR + f"ip_{ip}/window_{window_size}/data_{time.monotonic()}.pkl"
             tmp_file_path = file_path + ".tmp"
 
             with open(tmp_file_path, "wb") as f:
@@ -69,22 +70,23 @@ def main():
         if finished:
             sniffer.stop()
 
-        current_flows = flows_dict
-        flows_dict = {}
+        with lock:
+            current_flows = flows_dict
+            flows_dict = {}
+
         if current_flows:
             q.put(current_flows)
 
-            #print("size of flows_dict:", len(current_flows))
+            # print("size of flows_dict:", len(current_flows))
             amount_flows_list.append({
                 "time": datetime.now(),
                 "counts": len(current_flows)
-            })            
-        
+            })
+
         if finished:
             break
 
         next_run += window_size
-        #print(q.qsize())
     
     q.join()
     q.put(None)

@@ -127,13 +127,14 @@ if __name__ == "__main__":
         f"IP: {ip}, Window Size: {window_size}, Flow Mitigating..."
     )
 
-    path = (
-        "output/flows/window_"
-        + str(window_size)
-        + "/ip_"
-        + str(ip)
-        + "/"
-    )
+    # path = (
+    #     "output/flows/window_"
+    #     + str(window_size)
+    #     + "/ip_"
+    #     + str(ip)
+    #     + "/"
+    # )
+    path = config.FLOWS_DIR + f"ip_{ip}/window_{window_size}/"
 
     interval_time = config.INTERVAL_SECOND
 
