@@ -9,6 +9,7 @@ data/
 output/
 results/
 checkpoint.bin
+figures/
 
 # Virtual environments
 .venv
