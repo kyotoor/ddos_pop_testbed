@@ -28,7 +28,7 @@ do
     echo "$IP"
     echo "$PRIVATE_IP"
 
-    ssh -i /home/ryosuke/.ssh/naist/id_rsa ryosuke@$IP "
+    ssh -i ~/.ssh/id_rsa ryosuke@$IP "
         sudo apt update
         sudo apt upgrade -y
         sudo apt install hping3 -y
@@ -39,4 +39,4 @@ do
 done
 
 # Set private IP address for the target machine
-sudo ip addr add 192.168.100.109/24 dev enp0s31f6
+sudo ip addr add 192.168.100.109/24 dev eth0
