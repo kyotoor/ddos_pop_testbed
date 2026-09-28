@@ -8,8 +8,8 @@ random.seed(43)
 # shouldnt use config file
 TARGET_IP = "192.168.100.109"
 TARGET_PORT = 80
-INTERVAL = 5
-TOTAL_DURATION = 30
+INTERVAL = 50
+TOTAL_DURATION = 50
 
 profile = [
     100,

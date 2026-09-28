@@ -3,7 +3,7 @@ source commands/config.sh
 
 for IP in "${PRIVATE_IP_LIST[@]}"; do
     echo "Starting attack from $IP"
-    ssh -i ~/.ssh/id_rsa ryosuke@$IP\
+    ssh -i ~/.ssh/id_rsa ryosuke@$IP \
         'sudo python3 -' < codes/attack.py &
 done
 

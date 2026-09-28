@@ -89,9 +89,9 @@ def main():
     start_time = time.time()
 
     with ProcessPoolExecutor(
-        max_workers=4,
-        initializer=init_worker,
-        initargs=(window_size,)
+        max_workers = 8,
+        initializer = init_worker,
+        initargs = (window_size,)
     ) as pool:
 
         while time.time() - start_time < interval_time or any(os.scandir(path)):
