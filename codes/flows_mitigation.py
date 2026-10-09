@@ -89,7 +89,7 @@ def main():
     start_time = time.time()
 
     with ProcessPoolExecutor(
-        max_workers = 8,
+        max_workers = 20,
         initializer = init_worker,
         initargs = (window_size,)
     ) as pool:

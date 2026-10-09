@@ -36,6 +36,7 @@ uv run codes/flows_detection_model_creation.py
 
 ## Experiment
 ```bash
+sudo ip link set eth1 up # On WSL of Windows
 /bin/bash commands/command_main.sh
 ```
 # ここでどうやってアップデートさせるかかあ．まあがんばるかあ．

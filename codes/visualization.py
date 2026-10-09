@@ -125,7 +125,7 @@ for ip in ips:
 
     combined_df = pd.concat(df_list, ignore_index = True)
     counts = [x["counts"][ip] for x in history_packets]
-    print("Average CPU Usage for IP {}: {:.2f}%".format(ip, combined_df["cpu_usage"].mean()))
+    print("Average CPU Usage for IP {}: {:.2f}%".format(ip, combined_df["cpu_usage"].mean()/20))
 
     fig, ax1 = plt.subplots(figsize=(10, 6))
     ax1.bar(
