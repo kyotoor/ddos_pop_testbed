@@ -29,13 +29,15 @@ FIGURES_CPU_USAGE_DIR = FIGURES_DIR + "cpu_usage/"
 FIGURES_MAHALANOBIS_DIR = FIGURES_DIR + "mahalanobis/"
 FIGURES_QUEUE_DIR = FIGURES_DIR + "queue/"
 # Models
-MODELS_DIR = "models/"
+MODELS_DIR = "priority/"
  
 # data
 if not os.path.exists(DATA_DIR):
     os.makedirs(DATA_DIR)
 if not os.path.exists(ORIGINAL_DIR):
     os.makedirs(ORIGINAL_DIR)
+if not os.path.exists(CLOUDFLARE_DIR):
+    os.makedirs(CLOUDFLARE_DIR)
 # output
 if not os.path.exists(OUTPUT_DIR):
     os.makedirs(OUTPUT_DIR)

@@ -9,6 +9,7 @@ import threading
 import psutil
 import numpy as np
 import argparse
+import csv
 import threading
 import pickle
 import queue
@@ -56,7 +57,7 @@ def main():
     worker = threading.Thread(target = save_worker)
     worker.start()
     sniffer.start()
-    flows_dict = {}
+    #flows_dict = {}
     start_time = time.monotonic()
     end_time = start_time + stop_time
     next_run = start_time + window_size
@@ -92,10 +93,16 @@ def main():
     q.put(None)
     worker.join()
 
-    save_path = config.AMOUNT_FLOWS_DIR + f"ip_{ip}/time_{time.time()}_amount_flows.pkl"
+    save_path = config.AMOUNT_FLOWS_DIR + f"ip_{ip}/time_{time.time()}_amount_flows"
+    #save_path_csv = config.AMOUNT_FLOWS_DIR + f"ip_{ip}/time_{time.time()}_amount_flows"
 
-    with open(save_path, "wb") as file:
+    with open(save_path + ".pkl", "wb") as file:
         pickle.dump(amount_flows_list, file, protocol = pickle.HIGHEST_PROTOCOL)
+
+    # with open(save_path + ".csv", "w", newline="", encoding="utf-8") as file:
+    #     writer = csv.DictWriter(file, fieldnames=["time", "counts"])
+    #     writer.writeheader()
+    #     writer.writerows(amount_flows_list)
 
 if __name__ == "__main__":
     global window_size

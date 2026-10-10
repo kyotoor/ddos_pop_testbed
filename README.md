@@ -43,6 +43,19 @@ sudo nc -4 -ulk 80 # On WSL of Windows ネットワークインターフェー�
 # ここでどうやってアップデートさせるかかあ．まあがんばるかあ．
 
 ### Evaluation
+After collection finishes, each IP's collected flow counts are saved as pickle
+in `results/amount_flows/ip_<IP>/time_<timestamp>_amount_flows.pkl`.
+
+Run `/bin/bash commands/command_queue.sh` alongside collection and mitigation to
+record the number of flows remaining on disk in `results/queue/queue_count.csv`.
+Each row contains `timestamp` and the total flow count for each IP, sampled at
+`RECORD_INTERVAL` from `commands/config.sh`. The counter sums the number of flow
+entries in `output/flows/ip_<IP>/window_*/*.pkl`, excluding temporary files.
+This includes batches still being processed and excludes batches waiting to be
+saved in memory. Flows present in separate batches are counted separately.
+The scan is sequential, so each row is an approximate snapshot. Stop the counter
+with Ctrl+C when running it directly. Each run overwrites the previous CSV.
+
 ```bash
 uv run codes/visualization.py
 ```

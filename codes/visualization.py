@@ -1,6 +1,7 @@
 import pickle
 import os
 import matplotlib.pyplot as plt
+import matplotlib.dates as mdates
 import config
 import numpy as np
 import pandas as pd
@@ -13,6 +14,8 @@ for ip in config.PRIVATE_IP_LIST:
     dir_path = config.AMOUNT_FLOWS_DIR + f"ip_{ip}/"
 
     for file in os.listdir(dir_path):
+        if not file.endswith(".pkl"):
+            continue
         with open(dir_path + file, "rb") as f:
             data = pickle.load(f)
         history_flows.append(data[:])
@@ -160,3 +163,34 @@ for ip in ips:
     plt.tight_layout()
     plt.savefig(config.FIGURES_CPU_USAGE_DIR + f"ip_{ip}_packet_cpu.png", dpi = 150)
     plt.close()
+
+# Queue length figure
+# Queue length figure
+queue_path = os.path.join(config.QUEUE_DIR, "queue_count.csv")
+queue_data = pd.read_csv(queue_path, parse_dates=["timestamp"])
+queue_data = queue_data.sort_values("timestamp")
+queue_ip_labels = {ip.rsplit(".", 1)[-1]: ip for ip in config.PRIVATE_IP_LIST}
+
+fig, ax = plt.subplots(figsize=(12, 6))
+for column in queue_data.columns:
+    if column == "timestamp":
+        continue
+    ax.plot(
+        queue_data["timestamp"],
+        queue_data[column],
+        label=queue_ip_labels.get(column, column),
+    )
+
+ax.set_xlabel("Time")
+ax.set_ylabel("Queued Flows")
+ax.set_title("Flow Queue per IP")
+ax.set_ylim(bottom=0)
+ax.xaxis.set_major_locator(mdates.AutoDateLocator(minticks=4, maxticks=8))
+ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M:%S"))
+ax.ticklabel_format(axis="y", style="plain", useOffset=False)
+ax.legend(title="IP", ncol=2)
+ax.grid(alpha=0.3)
+fig.autofmt_xdate()
+fig.tight_layout()
+fig.savefig(os.path.join(config.FIGURES_QUEUE_DIR, "queue_count.png"), dpi=150)
+plt.close(fig)
