@@ -1,15 +1,37 @@
 from scapy.all import *
+import argparse
+import json
 import random
+import subprocess
 import time
 import math
 
 random.seed(43)
 
 # shouldnt use config file
-TARGET_IP = "192.168.100.109"
+TARGET_IP = "192.168.100.111"
 TARGET_PORT = 80
 INTERVAL = 50
 TOTAL_DURATION = 50
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--source-ip", help="Local IPv4 address to send from")
+args = parser.parse_args()
+
+if args.source_ip:
+    interfaces = json.loads(
+        subprocess.check_output(["ip", "-j", "-4", "addr", "show"], text=True)
+    )
+    local_ips = {
+        address["local"]
+        for interface in interfaces
+        for address in interface.get("addr_info", [])
+    }
+    if args.source_ip not in local_ips:
+        parser.error(f"--source-ip {args.source_ip} is not assigned to this machine")
+
+source_ip = args.source_ip or conf.route.route(TARGET_IP)[1]
+print(f"Sending from {source_ip} to {TARGET_IP}:{TARGET_PORT}", flush=True)
 
 profile = [
     100,
@@ -47,7 +69,7 @@ while time.time() - start_time < TOTAL_DURATION:
     rate = max(1, int(rate))
 
     pkt = (
-        IP(dst = TARGET_IP)
+        IP(src = source_ip, dst = TARGET_IP)
         / TCP(
             sport = RandShort(),
             dport = TARGET_PORT,

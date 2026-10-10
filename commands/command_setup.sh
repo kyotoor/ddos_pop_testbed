@@ -7,6 +7,8 @@ IP_LIST=(
     "163.221.52.206"
     "163.221.52.207"
     "163.221.52.208"
+    "163.221.52.209"
+    "163.221.52.210"
 )
 
 PRIVATE_IP_LIST=(
@@ -18,6 +20,8 @@ PRIVATE_IP_LIST=(
     "192.168.100.106"
     "192.168.100.107"
     "192.168.100.108"
+    "192.168.100.109"
+    "192.168.100.110"
 )
 
 for i in "${!IP_LIST[@]}";
@@ -39,4 +43,4 @@ do
 done
 
 # Set private IP address for the target machine
-sudo ip addr add 192.168.100.109/24 dev eth0
+sudo ip addr add 192.168.100.111/24 dev eth0

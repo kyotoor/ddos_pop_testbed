@@ -5,16 +5,7 @@ import threading
 import pickle
 import config
 
-packet_count = {
-    "192.168.100.101": 0,
-    "192.168.100.102": 0,
-    "192.168.100.103": 0,
-    "192.168.100.104": 0,
-    "192.168.100.105": 0,
-    "192.168.100.106": 0,
-    "192.168.100.107": 0,
-    "192.168.100.108": 0,
-}
+packet_count = {ip: 0 for ip in config.PRIVATE_IP_LIST}
 
 lock = threading.Lock()
 history = []

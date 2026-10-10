@@ -45,10 +45,10 @@ for file in os.listdir(dir_pakets_path):
 
 history_packets.sort(key = lambda x: x["time"])
 times = [x["time"] for x in history_packets]
-ips = history_packets[0]["counts"].keys()
+ips = config.PRIVATE_IP_LIST
 
 for ip in ips:
-    counts = [x["counts"][ip] for x in history_packets]
+    counts = [x["counts"].get(ip, 0) for x in history_packets]
 
     plt.plot(
         times,
@@ -95,7 +95,7 @@ for file in os.listdir(dir_pakets_path):
     
 history_packets.sort(key = lambda x: x["time"])
 times = [x["time"] for x in history_packets]
-ips = history_packets[0]["counts"].keys()
+ips = config.PRIVATE_IP_LIST
 
 for ip in ips:
     load_ip_path = config.CPU_USAGE_DIR + f"ip_{ip}/"
@@ -127,7 +127,7 @@ for ip in ips:
             df_list.append(load_csv)
 
     combined_df = pd.concat(df_list, ignore_index = True)
-    counts = [x["counts"][ip] for x in history_packets]
+    counts = [x["counts"].get(ip, 0) for x in history_packets]
     print("Average CPU Usage for IP {}: {:.2f}%".format(ip, combined_df["cpu_usage"].mean()/20))
 
     fig, ax1 = plt.subplots(figsize=(10, 6))
