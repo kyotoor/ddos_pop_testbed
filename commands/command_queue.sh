@@ -4,20 +4,26 @@ DIR="output/flows"
 OUTPUT="results/queue/queue_count.csv"
 DURATION=50
 
-while [ $DURATION -gt 0 ]; do
-    timestamp=$(date '+%Y-%m-%d %H:%M:%S')
+mkdir -p "$(dirname "$OUTPUT")"
 
-    for ip_dir in "$DIR"/ip_*; do
-        for window_dir in "$ip_dir"/window_*; do
+IPS=(101 102 103 104 105 106 107 108)
 
-            ip=$(basename "$ip_dir")
-            window=$(basename "$window_dir")
+echo "timestamp,101,102,103,104,105,106,107,108" > "$OUTPUT"
 
-            count=$(find "$window_dir" -maxdepth 1 -type f | wc -l)
+while true; do
+    timestamp=$(date '+%Y-%m-%d %H:%M:%S.%3N')
+    row="$timestamp"
 
-            echo "$timestamp,$ip,$window,$count" >> "$OUTPUT"
-        done
+    for ip in "${IPS[@]}"; do
+        ip_dir="$DIR/ip_192.168.100.$ip"
+
+        count=$(find "$ip_dir" -mindepth 2 -maxdepth 2 -type f 2>/dev/null | wc -l)
+
+        row="$row,$count"
     done
 
+    echo "$row" >> "$OUTPUT"
+
     sleep "$RECORD_INTERVAL"
+
 done

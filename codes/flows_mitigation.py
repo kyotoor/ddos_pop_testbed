@@ -10,6 +10,7 @@ import numpy as np
 import argparse
 import pickle
 from concurrent.futures import ProcessPoolExecutor
+import csv
 
 cov = None
 mean = None
@@ -80,6 +81,10 @@ def process_file(file_path):
         config.THRESHOLD_ALPHA
     )
 
+    # with open(config.PREDICTION_DIR + f"ip_{ip}_pred.csv", "w", newline="") as f:
+    #     writer = csv.writer(f)
+
+    # writer.writerow(pred)
     os.remove(file_path)
 
     return pred
@@ -127,15 +132,10 @@ if __name__ == "__main__":
         f"IP: {ip}, Window Size: {window_size}, Flow Mitigating..."
     )
 
-    # path = (
-    #     "output/flows/window_"
-    #     + str(window_size)
-    #     + "/ip_"
-    #     + str(ip)
-    #     + "/"
-    # )
     path = config.FLOWS_DIR + f"ip_{ip}/window_{window_size}/"
 
     interval_time = config.INTERVAL_SECOND
+
+    #os.makedirs(config.PREDICTION_DIR + f"ip_{ip}_pred.csv", exist_ok = True)
 
     main()

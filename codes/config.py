@@ -6,6 +6,7 @@ import numpy as np
 # Data
 DATA_DIR = "data/"
 ORIGINAL_DIR = DATA_DIR + "original/"
+CLOUDFLARE_DIR = DATA_DIR + "cloudflare/"
 # Output
 OUTPUT_DIR = "output/"
 PCAP_DIR =OUTPUT_DIR + "pcap/"
@@ -19,6 +20,7 @@ AMOUNT_FLOWS_DIR = RESULTS_DIR + "amount_flows/"
 AMOUNT_PACKETS_DIR = RESULTS_DIR + "amount_packets/"
 CPU_USAGE_DIR = RESULTS_DIR + "cpu_usage/"
 QUEUE_DIR = RESULTS_DIR + "queue/"
+PREDICTION_DIR = RESULTS_DIR + "prediction/"
 # Figures
 FIGURES_DIR = "figures/"
 FIGURES_FLOWS_DIR = FIGURES_DIR + "flows/"
@@ -58,6 +60,8 @@ if not os.path.exists(CPU_USAGE_DIR):
     os.makedirs(CPU_USAGE_DIR)
 if not os.path.exists(QUEUE_DIR):
     os.makedirs(QUEUE_DIR)
+if not os.path.exists(PREDICTION_DIR):
+    os.makedirs(PREDICTION_DIR)
 # figures
 if not os.path.exists(FIGURES_DIR):
     os.makedirs(FIGURES_DIR)
@@ -128,7 +132,7 @@ for ip in PRIVATE_IP_LIST:
 STOP_TIME = 50
 # INTERVAL_SECOND = 60 * 15
 INTERVAL_SECOND = 50
-NETWORK_INTERFACE = "eth1"
+NETWORK_INTERFACE = "eth0"
 THRESHOLD_ALPHA = 1
 
 # Detection model

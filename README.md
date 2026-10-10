@@ -36,7 +36,8 @@ uv run codes/flows_detection_model_creation.py
 
 ## Experiment
 ```bash
-sudo ip link set eth1 up # On WSL of Windows
+sudo nc -4 -lk 80 # On WSL of Windows
+sudo nc -4 -ulk 80 # On WSL of Windows ネットワークインターフェースに気をつける．
 /bin/bash commands/command_main.sh
 ```
 # ここでどうやってアップデートさせるかかあ．まあがんばるかあ．
