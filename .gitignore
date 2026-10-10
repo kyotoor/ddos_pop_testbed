@@ -10,6 +10,7 @@ output/
 results/
 checkpoint.bin
 figures/
+priority/
 
 # Virtual environments
 .venv
