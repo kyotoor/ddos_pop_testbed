@@ -43,6 +43,17 @@ sudo nc -4 -ulk 80 # On WSL of Windows ネットワークインターフェー�
 # ここでどうやってアップデートさせるかかあ．まあがんばるかあ．
 
 ### Evaluation
+Prepare an attack schedule from the Cloudflare data with a zero-based start index:
+
+```bash
+uv run codes/check.py --start-index 100
+```
+
+The ASN-to-IP mapping is `CLOUDFLARE_ASN_BY_IP` in `codes/config.py`.
+Each `output/attack_scheduler/ip_<IP>.pkl` contains a plain list of 49 original
+values: indices 100 through 148 in this example, spanning 12 hours at 15-minute
+intervals. Re-running replaces the corresponding schedule files.
+
 After collection finishes, each IP's collected flow counts are saved as pickle
 in `results/amount_flows/ip_<IP>/time_<timestamp>_amount_flows.pkl`.
 

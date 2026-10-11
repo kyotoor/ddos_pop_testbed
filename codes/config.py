@@ -13,6 +13,7 @@ PCAP_DIR =OUTPUT_DIR + "pcap/"
 CSV_DIR = OUTPUT_DIR + "csv/"
 FLOWS_DIR = OUTPUT_DIR + "flows/"
 DETECTION_MODEL_DIR = OUTPUT_DIR + "detection_model/"
+ATTACK_SCHEDULER_DIR = OUTPUT_DIR + "attack_scheduler/"
 # Results
 RESULTS_DIR = "results/"
 MAHALANOBIS_DIR = RESULTS_DIR + "mahalanobis/"
@@ -49,6 +50,8 @@ if not os.path.exists(DETECTION_MODEL_DIR):
     os.makedirs(DETECTION_MODEL_DIR)
 if not os.path.exists(FLOWS_DIR):
     os.makedirs(FLOWS_DIR)
+if not os.path.exists(ATTACK_SCHEDULER_DIR):
+    os.makedirs(ATTACK_SCHEDULER_DIR)
 # results
 if not os.path.exists(RESULTS_DIR):
     os.makedirs(RESULTS_DIR)
@@ -113,6 +116,20 @@ PRIVATE_IP_LIST = [
     "192.168.100.109",
     "192.168.100.110"
 ]
+
+# Cloudflare ASN assigned to each attack source
+CLOUDFLARE_ASN_BY_IP = {
+    "192.168.100.101": 2516,
+    "192.168.100.102": 3786,
+    "192.168.100.103": 4788,
+    "192.168.100.104": 4800,
+    "192.168.100.105": 9318,
+    "192.168.100.106": 17676,
+    "192.168.100.107": 18403,
+    "192.168.100.108": 45820,
+    "192.168.100.109": 55410,
+    "192.168.100.110": 55836,
+}
 
 # Directories for flows collection and mitigation
 for ip in PRIVATE_IP_LIST:
