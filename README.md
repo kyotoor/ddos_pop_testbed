@@ -40,6 +40,17 @@ uv run codes/scheduler_creation.py
 ```
 
 ## Experiment
+`command_attack.sh` loads each IP's `values` from
+`output/attack_scheduler/ip_<IP>_attack_scheduler.pkl` and passes the list to
+the remote `attack.py`. All schedule points are interpolated over 50 seconds.
+The default multiplier is 2000; it scales the batch size used by the existing
+sender, rather than setting an exact packet rate. Specify a directory and
+multiplier as positional arguments when running the sender separately:
+
+```bash
+bash commands/command_attack.sh output/attack_scheduler 2000
+```
+
 ```bash
 sudo nc -4 -lk 80 # On WSL of Windows
 sudo nc -4 -ulk 80 # On WSL of Windows ネットワークインターフェースに気をつける．
@@ -48,16 +59,17 @@ sudo nc -4 -ulk 80 # On WSL of Windows ネットワークインターフェー�
 # ここでどうやってアップデートさせるかかあ．まあがんばるかあ．
 
 ### Evaluation
-Prepare an attack schedule from the Cloudflare data with a zero-based start index:
+Prepare the attack and priority schedules from the Cloudflare data:
 
 ```bash
-uv run codes/check.py --start-index 100
+uv run codes/scheduler_creation.py
 ```
 
-The ASN-to-IP mapping is `CLOUDFLARE_ASN_BY_IP` in `codes/config.py`.
-Each `output/attack_scheduler/ip_<IP>.pkl` contains a plain list of 49 original
-values: indices 100 through 148 in this example, spanning 12 hours at 15-minute
-intervals. Re-running replaces the corresponding schedule files.
+Configure `ASN_LIST`, `PRIVATE_IP_LIST`, `ATTACK_START_INDEX`, and `ATTACK_LENGTH`
+in `codes/config.py`. Each `output/attack_scheduler/ip_<IP>_attack_scheduler.pkl`
+contains `timestamps` and `values`. With `ATTACK_LENGTH = 48`, each list has
+49 samples spanning 12 hours at 15-minute intervals. Re-running replaces the
+corresponding schedule files.
 
 After collection finishes, each IP's collected flow counts are saved as pickle
 in `results/amount_flows/ip_<IP>/time_<timestamp>_amount_flows.pkl`.

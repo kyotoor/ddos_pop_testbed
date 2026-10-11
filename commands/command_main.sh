@@ -1,4 +1,5 @@
 #!/bin/bash
+/bin/bash commands/command_schedule.sh
 
 /bin/bash commands/command_attack.sh &
 PID_ATTACK=$!

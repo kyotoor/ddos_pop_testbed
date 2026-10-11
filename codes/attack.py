@@ -5,14 +5,17 @@ import random
 import subprocess
 import time
 import math
+import config
+import pickle
 
 random.seed(43)
 
 # shouldnt use config file
-TARGET_IP = "192.168.100.111"
-TARGET_PORT = 80
-INTERVAL = 50
-TOTAL_DURATION = 50
+TARGET_IP = config.TARGET_IP
+TARGET_PORT = config.TARGET_PORT
+INTERVAL = config.INTERVAL
+TOTAL_DURATION = config.TOTAL_DURATION
+ATTACK_SCALE = config.ATTACK_SCALE
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--source-ip", help="Local IPv4 address to send from")
@@ -31,16 +34,24 @@ if args.source_ip:
         parser.error(f"--source-ip {args.source_ip} is not assigned to this machine")
 
 source_ip = args.source_ip or conf.route.route(TARGET_IP)[1]
+
 print(f"Sending from {source_ip} to {TARGET_IP}:{TARGET_PORT}", flush=True)
 
-profile = [
-    100,
-    300,
-    800,
-    2000,
-    1000,
-    500,
-]
+path = "/tmp/ip_" + str(source_ip) + "_attack_scheduler.pkl"
+
+with open(path, "rb") as file:
+    profile = pickle.load(file)["values"]
+
+# profile = [
+#     100,
+#     300,
+#     800,
+#     2000,
+#     1000,
+#     500,
+# ]
+
+profile = [x * ATTACK_SCALE for x in profile]
 
 start_time = time.time()
 
@@ -85,4 +96,4 @@ while time.time() - start_time < TOTAL_DURATION:
     #     f"pps={rate}"
     # )
 
-    time.sleep(0.05)
+    time.sleep(0.01)
