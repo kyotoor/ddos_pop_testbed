@@ -14,6 +14,7 @@ CSV_DIR = OUTPUT_DIR + "csv/"
 FLOWS_DIR = OUTPUT_DIR + "flows/"
 DETECTION_MODEL_DIR = OUTPUT_DIR + "detection_model/"
 ATTACK_SCHEDULER_DIR = OUTPUT_DIR + "attack_scheduler/"
+PRIORITY_SHEDULER_DIR = OUTPUT_DIR + "priority_scheduler/"
 # Results
 RESULTS_DIR = "results/"
 MAHALANOBIS_DIR = RESULTS_DIR + "mahalanobis/"
@@ -30,7 +31,7 @@ FIGURES_CPU_USAGE_DIR = FIGURES_DIR + "cpu_usage/"
 FIGURES_MAHALANOBIS_DIR = FIGURES_DIR + "mahalanobis/"
 FIGURES_QUEUE_DIR = FIGURES_DIR + "queue/"
 # Models
-MODELS_DIR = "priority/"
+PRIORITY_MODELS_DIR = "priority/"
  
 # data
 if not os.path.exists(DATA_DIR):
@@ -52,6 +53,8 @@ if not os.path.exists(FLOWS_DIR):
     os.makedirs(FLOWS_DIR)
 if not os.path.exists(ATTACK_SCHEDULER_DIR):
     os.makedirs(ATTACK_SCHEDULER_DIR)
+if not os.path.exists(PRIORITY_SHEDULER_DIR):
+    os.makedirs(PRIORITY_SHEDULER_DIR)
 # results
 if not os.path.exists(RESULTS_DIR):
     os.makedirs(RESULTS_DIR)
@@ -81,8 +84,8 @@ if not os.path.exists(FIGURES_MAHALANOBIS_DIR):
 if not os.path.exists(FIGURES_QUEUE_DIR):
     os.makedirs(FIGURES_QUEUE_DIR)
 # models
-if not os.path.exists(MODELS_DIR):
-    os.makedirs(MODELS_DIR)
+if not os.path.exists(PRIORITY_MODELS_DIR):
+    os.makedirs(PRIORITY_MODELS_DIR)
 
 # Files input
 CSV_FILE_SUSPICIOUS = ORIGINAL_DIR + "20241119_anomalous_suspicious.csv"
@@ -159,3 +162,8 @@ THRESHOLD_ALPHA = 1
 # Detection model
 BYTES_BIN_EDGES = np.array([-np.inf, 10, 20, 30, 40, 50, 60, 100, 150, 200, np.inf])
 FLAGS_BIN_EDGES = np.array([-np.inf, 0, 2, 4, 8, 16, 32, 64, 128, 256, np.inf])
+
+# Attack Scheduler
+ATTACK_START_INDEX = 10000
+ASN_LIST = [2516, 3786, 4788, 4800, 9318, 17676, 18403, 45820, 55410, 55836]
+ATTACK_LENGTH = 4 * 12

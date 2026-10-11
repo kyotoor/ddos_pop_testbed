@@ -34,6 +34,11 @@ uv run codes/flows_collection_pcap.py
 uv run codes/flows_detection_model_creation.py
 ```
 
+## Create the attack and prediction scheduler
+```bash
+uv run codes/scheduler_creation.py
+```
+
 ## Experiment
 ```bash
 sudo nc -4 -lk 80 # On WSL of Windows
