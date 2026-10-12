@@ -74,7 +74,7 @@ while time.time() - start_time < TOTAL_DURATION:
 
     rate = base_rate * (1 + micro_wave + noise)
 
-    if random.random() < 0.03:
+    if random.random() < 0.1:
         rate *= random.uniform(2, 5)
 
     rate = max(1, int(rate))
