@@ -1,16 +1,12 @@
 import time
-from scapy.all import *
-import packets_to_flows as packets
 import pandas as pd
-import os
 import config
 import flows_detection
-import psutil
-import numpy as np
 import argparse
 import pickle
 from concurrent.futures import ProcessPoolExecutor
-import csv
+from pathlib import Path
+from window_schedule import DEFAULT_SCHEDULE, load_windows
 
 cov = None
 mean = None
@@ -19,11 +15,13 @@ tam = None
 sigma = None
 bytes_reference_profile = None
 flags_reference_profile = None
+loaded_window_size = None
 
 
 def init_worker(window_size):
     global cov, mean, std, tam, sigma
     global bytes_reference_profile, flags_reference_profile
+    global loaded_window_size
 
     (
         cov,
@@ -34,9 +32,14 @@ def init_worker(window_size):
         bytes_reference_profile,
         flags_reference_profile
     ) = flows_detection.load_model(window_size)
+    loaded_window_size = window_size
 
 
 def process_file(file_path):
+    file_path = Path(file_path)
+    window_size = float(file_path.parent.name.removeprefix("window_"))
+    if loaded_window_size != window_size:
+        init_worker(window_size)
 
     cols_stat = ["tcp_flags", "bytes", "pkts", "flow_duration"]
     cols_info = ["bytes_distributed", "flags_distributed"]
@@ -81,61 +84,49 @@ def process_file(file_path):
         config.THRESHOLD_ALPHA
     )
 
-    # with open(config.PREDICTION_DIR + f"ip_{ip}_pred.csv", "w", newline="") as f:
-    #     writer = csv.writer(f)
-
-    # writer.writerow(pred)
-    os.remove(file_path)
+    file_path.unlink()
 
     return pred
 
 def main():
-
-    start_time = time.time()
-
-    with ProcessPoolExecutor(
-        max_workers = 20,
-        initializer = init_worker,
-        initargs = (window_size,)
-    ) as pool:
-
-        while time.time() - start_time < interval_time or any(os.scandir(path)):
-
-            files = [
-                os.path.join(path, file)
-                for file in os.listdir(path)
-                if not file.endswith(".tmp")
-            ]
-
-            if not files:
-                time.sleep(0.01)
-                continue
-
-            list(pool.map(process_file, files))
-
-if __name__ == "__main__":
-
     parser = argparse.ArgumentParser()
     parser.add_argument("--ip", required = True)
-    parser.add_argument(
-        "--window_size",
-        required = True,
-        type = float
-    )
-
+    parser.add_argument("--window_size", type = float)
+    parser.add_argument("--schedule", type = Path, default = DEFAULT_SCHEDULE)
+    parser.add_argument("--start-time", type = float)
     args = parser.parse_args()
 
-    window_size = args.window_size
-    ip = args.ip
+    start_time = args.start_time if args.start_time is not None else time.time()
+    scheduled = args.window_size is None
+    if scheduled:
+        windows = load_windows(args.schedule, args.ip)
+        duration = (len(windows) - 1) * config.INTERVAL
+        print(f"IP: {args.ip}, Schedule: {args.schedule}, Flow Mitigating...")
+    else:
+        duration = config.INTERVAL_SECOND
+        print(f"IP: {args.ip}, Window Size: {args.window_size}, Flow Mitigating...")
+    end_time = start_time + duration
+    path = Path(config.FLOWS_DIR) / f"ip_{args.ip}"
+    done_path = path / ".collection_done"
 
-    print(
-        f"IP: {ip}, Window Size: {window_size}, Flow Mitigating..."
-    )
+    with ProcessPoolExecutor(max_workers = 20) as pool:
+        while True:
+            # Check the marker first: once present, the collector cannot add files.
+            collection_done = not scheduled
+            if scheduled:
+                try:
+                    collection_done = done_path.stat().st_mtime >= start_time
+                except FileNotFoundError:
+                    collection_done = False
 
-    path = config.FLOWS_DIR + f"ip_{ip}/window_{window_size}/"
+            files = sorted(path.glob("window_*/*.pkl"))
+            if files:
+                list(pool.map(process_file, files))
+            elif time.time() >= end_time and collection_done:
+                break
+            else:
+                time.sleep(0.01)
 
-    interval_time = config.INTERVAL_SECOND
 
-    #os.makedirs(config.PREDICTION_DIR + f"ip_{ip}_pred.csv", exist_ok = True)
-
+if __name__ == "__main__":
     main()

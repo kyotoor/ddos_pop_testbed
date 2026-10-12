@@ -28,3 +28,4 @@ PRIVATE_IP_LIST=(
 
 TIME=$(date +"%Y%m%d_%H%M%S")
 RECORD_INTERVAL=1.0
+WINDOW_SCHEDULE="${WINDOW_SCHEDULE:-output/priority_scheduler/window_schedule.pkl}"

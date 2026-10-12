@@ -4,6 +4,14 @@ from datetime import datetime
 import threading
 import pickle
 import config
+import argparse
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--start-time", type=float)
+args = parser.parse_args()
+start_epoch = args.start_time if args.start_time is not None else time.time()
+start_clock = time.monotonic() + start_epoch - time.time()
+end_clock = start_clock + config.STOP_TIME
 
 packet_count = {ip: 0 for ip in config.PRIVATE_IP_LIST}
 
@@ -11,7 +19,7 @@ lock = threading.Lock()
 history = []
 
 def packet_handler(packet):
-    if IP in packet:
+    if start_clock <= time.monotonic() < end_clock and IP in packet:
         src_ip = packet[IP].src
         if src_ip in packet_count:
             with lock:
@@ -26,11 +34,11 @@ sniffer = AsyncSniffer(
 
 sniffer.start()
 
-start_time = time.monotonic()
+time.sleep(max(0.0, start_clock - time.monotonic()))
 
-while time.monotonic() - start_time < config.STOP_TIME:
+while time.monotonic() < end_clock:
 
-    time.sleep(1)
+    time.sleep(max(0.0, min(1.0, end_clock - time.monotonic())))
 
     with lock:
         history.append({

@@ -19,6 +19,7 @@ ATTACK_SCALE = config.ATTACK_SCALE
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--source-ip", help="Local IPv4 address to send from")
+parser.add_argument("--start-time", type=float, help="Shared experiment start (Unix timestamp)")
 args = parser.parse_args()
 
 if args.source_ip:
@@ -53,7 +54,8 @@ with open(path, "rb") as file:
 
 profile = [x * ATTACK_SCALE for x in profile]
 
-start_time = time.time()
+start_time = args.start_time if args.start_time is not None else time.time()
+time.sleep(max(0.0, start_time - time.time()))
 
 while time.time() - start_time < TOTAL_DURATION:
 

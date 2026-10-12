@@ -40,16 +40,21 @@ uv run codes/scheduler_creation.py
 ```
 
 ## Experiment
-`command_attack.sh` loads each IP's `values` from
-`output/attack_scheduler/ip_<IP>_attack_scheduler.pkl` and passes the list to
-the remote `attack.py`. All schedule points are interpolated over 50 seconds.
-The default multiplier is 2000; it scales the batch size used by the existing
-sender, rather than setting an exact packet rate. Specify a directory and
-multiplier as positional arguments when running the sender separately:
+`command_schedule.sh` copies each IP's attack pkl and `config.py` to `/tmp`
+on the sender. `attack.py` reads its pkl there and uses `ATTACK_SCALE` to scale
+the batch size, rather than setting an exact packet rate.
 
-```bash
-bash commands/command_attack.sh output/attack_scheduler 2000
-```
+`scheduler_creation.py` also saves `output/priority_scheduler/window_schedule.pkl`
+as `{IP: [window sizes]}`, using XGBRanker priorities (rank 0 gets the shortest
+window). `command_main.sh` gives attack, collection, mitigation, and packet
+counting a shared start time. Collection switches windows every `INTERVAL`
+seconds without restarting the sniffer. Mitigation uses the model matching
+each saved batch's `window_<size>` directory, including older queued batches.
+
+The default `INTERVAL = 15 * 60` gives 48 intervals over 12 hours. The 49th
+schedule point is the endpoint. For a shorter experiment, change `INTERVAL`
+in `codes/config.py`; all four processes use the same interval and duration.
+The queue counter remains active until collection and mitigation finish.
 
 ```bash
 sudo nc -4 -lk 80 # On WSL of Windows
