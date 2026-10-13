@@ -165,7 +165,6 @@ for ip in ips:
     plt.close()
 
 # Queue length figure
-# Queue length figure
 queue_path = os.path.join(config.QUEUE_DIR, "queue_count.csv")
 queue_data = pd.read_csv(queue_path, parse_dates=["timestamp"])
 queue_data = queue_data.sort_values("timestamp")

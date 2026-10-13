@@ -19,10 +19,12 @@ def main():
     clock_start = time.monotonic() + run_start - time.time()
     duration = (len(windows) - 1) * config.INTERVAL if windows else stop_time
     end_time = clock_start + duration
+    
     flow_dir = Path(config.FLOWS_DIR) / f"ip_{ip}"
     flow_dir.mkdir(parents=True, exist_ok=True)
     done_path = flow_dir / ".collection_done"
     done_path.unlink(missing_ok=True)
+
     flows_dict = {}
     lock = threading.Lock()
     ready = threading.Event()
@@ -47,14 +49,17 @@ def main():
             batch_window, current_flows = item
             try:
                 directory = flow_dir / f"window_{batch_window}"
-                directory.mkdir(parents=True, exist_ok=True)
+                directory.mkdir(parents = True, exist_ok = True)
                 file_path = directory / f"data_{time.monotonic_ns()}.pkl"
                 tmp_file_path = file_path.with_suffix(".pkl.tmp")
+
                 with tmp_file_path.open("wb") as f:
-                    pickle.dump(current_flows, f, protocol=pickle.HIGHEST_PROTOCOL)
+                    pickle.dump(current_flows, f, protocol = pickle.HIGHEST_PROTOCOL)
                 os.replace(tmp_file_path, file_path)
+            
             except Exception as error:
                 save_errors.append(error)
+            
             finally:
                 q.task_done()
 

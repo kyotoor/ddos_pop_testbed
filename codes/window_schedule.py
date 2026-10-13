@@ -3,7 +3,6 @@
 import math
 from pathlib import Path
 import pickle
-
 import config
 
 
@@ -29,4 +28,5 @@ def load_windows(path, ip):
         raise ValueError(f"Window schedule for {ip} must contain finite positive values")
     if any(value not in config.NETFLOW_WINDOW_LIST for value in windows):
         raise ValueError(f"Window schedule for {ip} contains an unsupported window size")
+    
     return windows

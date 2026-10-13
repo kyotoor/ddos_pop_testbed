@@ -17,7 +17,6 @@ bytes_reference_profile = None
 flags_reference_profile = None
 loaded_window_size = None
 
-
 def init_worker(window_size):
     global cov, mean, std, tam, sigma
     global bytes_reference_profile, flags_reference_profile
