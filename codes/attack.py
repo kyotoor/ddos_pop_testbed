@@ -17,7 +17,7 @@ INTERVAL = config.INTERVAL
 TOTAL_DURATION = config.TOTAL_DURATION
 ATTACK_SCALE = config.ATTACK_SCALE
 
-FLOWS_PER_IP = 1_000
+FLOWS_PER_IP = 100
 START_PORT = 40_000
 PAYLOAD = b"X" * 64
 TOTAL_STEPS = 101
@@ -109,4 +109,4 @@ while time.time() - start_time < TOTAL_DURATION:
     #     f"pps={rate}"
     # )
 
-    time.sleep(0.01)
+    time.sleep(0.0001)

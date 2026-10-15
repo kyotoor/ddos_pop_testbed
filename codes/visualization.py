@@ -70,7 +70,6 @@ plt.savefig(out_packets_path, dpi = 150)
 plt.close()
 
 # mahalanobis distance figure
-"""
 for window in config.NETFLOW_WINDOW_LIST:
     load_path = config.MAHALANOBIS_DIR + f"md_normal_{window}.npy"
     output_path = config.FIGURES_MAHALANOBIS_DIR + f"md_histogram_{window}.png"
@@ -85,7 +84,6 @@ for window in config.NETFLOW_WINDOW_LIST:
     plt.title(f"Normal Distribution - Window {window}")
     plt.savefig(output_path, dpi = 150)
     plt.close()
-"""
 
 # CPU usage results output
 dir_cpu_path = config.CPU_USAGE_DIR

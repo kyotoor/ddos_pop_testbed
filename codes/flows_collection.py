@@ -100,6 +100,7 @@ def main():
                 flows_dict = {}
             if current_flows:
                 # Preserve the collection window while the writer runs asynchronously.
+                #print(current_flows)
                 q.put((current_window, current_flows))
                 amount_flows_list.append({
                     "time": datetime.now(),
@@ -130,7 +131,10 @@ def main():
         raise RuntimeError("Failed to save collected flows") from save_errors[0]
     done_path.touch()
 
+    #print(amount_flows_list)
+
     save_path = config.AMOUNT_FLOWS_DIR + f"ip_{ip}/time_{time.time()}_amount_flows"
+    #print(amount_flows_list)
     with open(save_path + ".pkl", "wb") as file:
         pickle.dump(amount_flows_list, file, protocol = pickle.HIGHEST_PROTOCOL)
 

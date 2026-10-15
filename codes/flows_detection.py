@@ -141,13 +141,13 @@ def detection_model(pred_stat, pred_info, sigma, threshold_alpha):
     # statistical analysis
     #print(pred_stat, pred_info)
     # print(pred_info)
-    threshold = config.THRESHOLD_ALPHA * sigma  
+    threshold = config.THRESHOLD_ALPHA * sigma 
     md_detection_binary = (pred_stat > threshold).astype(int)
     # information-theoretic analysis
-    info_detection_binary = (pred_info > 0.05).astype(int)
+    info_detection_binary = (pred_info > 0.001).astype(int)
     #print(md_detection_binary, info_detection_binary)
-    print(pred_stat, pred_info, threshold)
-    pred = np.logical_and(md_detection_binary, info_detection_binary).astype(int)
+    #print(pred_stat, pred_info, threshold)
+    pred = np.logical_or(md_detection_binary, info_detection_binary).astype(int)
     return pred
 
 
