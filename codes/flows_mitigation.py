@@ -7,6 +7,7 @@ import pickle
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from window_schedule import DEFAULT_SCHEDULE, load_windows
+import numpy as np
 
 cov = None
 mean = None
@@ -85,6 +86,8 @@ def process_file(file_path):
 
     file_path.unlink()
 
+    #print(pred)
+
     return pred
 
 def main():
@@ -109,6 +112,10 @@ def main():
     done_path = path / ".collection_done"
 
     with ProcessPoolExecutor(max_workers = 20) as pool:
+        output_path = config.PREDICTION_DIR + f"ip_{args.ip}.txt"
+        pred_num = 0
+        pred_normal = 0
+
         while True:
             # Check the marker first: once present, the collector cannot add files.
             collection_done = not scheduled
@@ -120,8 +127,17 @@ def main():
 
             files = sorted(path.glob("window_*/*.pkl"))
             if files:
-                list(pool.map(process_file, files))
+                result = list(pool.map(process_file, files))
+                #print(result)
+                #print(type(result), len(result), sum(result))
+                flat_array = np.concatenate(result)
+
+                pred_num = pred_num + int(flat_array.size)
+                pred_normal = pred_normal + int(flat_array.sum()) 
+                #print(result)
             elif time.time() >= end_time and collection_done:
+                with open(output_path, 'w', encoding='utf-8') as f:
+                    f.write(f"{pred_num} {pred_normal}")
                 break
             else:
                 time.sleep(0.01)

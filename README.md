@@ -61,6 +61,8 @@ sudo nc -4 -lk 80 # On WSL of Windows
 sudo nc -4 -ulk 80 # On WSL of Windows ネットワークインターフェースに気をつける．
 /bin/bash commands/command_main.sh
 ```
+Dont forget to set the private IP
+
 # ここでどうやってアップデートさせるかかあ．まあがんばるかあ．
 
 ### Evaluation

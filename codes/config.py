@@ -98,12 +98,9 @@ CHECKPOINT_INTERVAL = 60
 
 # Files output
 PCAP_FILE_OUTPUT = PCAP_DIR + "benign_only.pcap"
-#CSV_FILE_SNIFF_OUTPUT = CSV_DIR + "benign_only_flow_sniff.csv"
 
 DETECTION_RATE_OUTPUT = RESULTS_DIR + "detection_rate.csv"
 DETECTION_CM_OUTPUT = RESULTS_DIR + "confusion_matrix.csv"
-#PACKET_COUNT_HISTORY_OUTPUT = RESULTS_DIR + "packet_count_history.pkl"
-#PACKET_COUNT_HISTOGRAM_OUTPUT = RESULTS_DIR + "packets_count_histogram.png"
 
 # Variables
 NETFLOW_WINDOW_LIST = [0.1, 0.2, 0.5, 1.0, 2.0, 4.0, 5.0, 6.0, 8.0, 10.0]
@@ -152,7 +149,7 @@ for ip in PRIVATE_IP_LIST:
     if not os.path.exists(AMOUNT_FLOWS_DIR + f"ip_{ip}/"):
         os.makedirs(AMOUNT_FLOWS_DIR + f"ip_{ip}/")
 
-NETWORK_INTERFACE = "eth0"
+NETWORK_INTERFACE = "eth1"
 THRESHOLD_ALPHA = 1
 
 # Detection model
