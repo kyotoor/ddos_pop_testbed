@@ -81,6 +81,7 @@ def process_file(file_path):
         pred_stat,
         pred_info,
         sigma,
+        mean,
         config.THRESHOLD_ALPHA
     )
 

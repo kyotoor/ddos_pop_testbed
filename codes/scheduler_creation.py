@@ -99,15 +99,15 @@ if __name__ == "__main__":
     print(np_ideal_sheduled[:, print_test_index])
 
     window_schedule = create_window_schedule(np_ideal_sheduled)
-    # for ip in window_schedule:
-    #     window_schedule[ip] = [0.1] * len(window_schedule[ip])
+    for ip in window_schedule:
+        window_schedule[ip] = [0.1] * len(window_schedule[ip])
 
     #print(np_lr_sheduled.shape, np_simple_xgb_sheduled.shape, np_xgb_sheduled.shape)
     #print(np_lr_sheduled[:, 0], np_simple_xgb_sheduled[:, 0], np_xgb_sheduled[:, 0])
 
     #print(window_schedule)
 
-    window_schedule_ = create_window_schedule(np_ideal_sheduled)
+    #window_schedule = create_window_schedule(window_schedule)
     # for ip in window_schedule:
     #     window_schedule[ip] = [0.1] * len(window_schedule[ip])
 

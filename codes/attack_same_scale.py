@@ -8,11 +8,11 @@ import math
 
 random.seed(43)
 
-# shouldnt use config file
 TARGET_IP = "192.168.100.111"
 TARGET_PORT = 80
 INTERVAL = 50
 TOTAL_DURATION = 50
+STEP = 0.05
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--source-ip", help="Local IPv4 address to send from")
@@ -42,11 +42,13 @@ profile = [
     500,
 ]
 
-start_time = time.time()
+start_time = time.monotonic()
+total_steps = int(TOTAL_DURATION / STEP)
 
-while time.time() - start_time < TOTAL_DURATION:
+for step in range(total_steps):
 
-    elapsed = time.time() - start_time
+    # Fixed simulation time
+    elapsed = step * STEP
 
     idx = int(elapsed // INTERVAL) % len(profile)
     next_idx = (idx + 1) % len(profile)
@@ -69,20 +71,19 @@ while time.time() - start_time < TOTAL_DURATION:
     rate = max(1, int(rate))
 
     pkt = (
-        IP(src = source_ip, dst = TARGET_IP)
+        IP(src=source_ip, dst=TARGET_IP)
         / TCP(
-            sport = RandShort(),
-            dport = TARGET_PORT,
-            flags = "S"
+            sport=RandShort(),
+            dport=TARGET_PORT,
+            flags="S"
         )
     )
 
-    send(pkt, count = rate, verbose = False)
+    send(pkt, count=rate, verbose=False)
 
-    # print(
-    #     f"{elapsed:6.1f}s | "
-    #     f"phase={idx} -> {next_idx} | "
-    #     f"pps={rate}"
-    # )
+    # Maintain scheduled interval
+    next_time = start_time + (step + 1) * STEP
+    sleep_time = next_time - time.monotonic()
 
-    time.sleep(0.05)
+    if sleep_time > 0:
+        time.sleep(sleep_time)
