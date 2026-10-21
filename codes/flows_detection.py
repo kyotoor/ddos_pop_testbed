@@ -137,25 +137,41 @@ def detection_flows_info(
 
     return divergence_score_np
 
-def detection_model(pred_stat, pred_info, sigma, mean,threshold_alpha):
+def detection_model(pred_stat, pred_info, threshold, method):
     # statistical analysis
     #print(pred_stat, pred_info)
     # print(pred_info)
-    threshold_positive = mean + config.THRESHOLD_ALPHA * sigma
-    threshold_negative = mean - config.THRESHOLD_ALPHA * sigma
+    # threshold_positive = mean + config.THRESHOLD_ALPHA * sigma
+    # threshold_negative = mean - config.THRESHOLD_ALPHA * sigma
+    threshold_positive = threshold[1]
+    threshold_negative = threshold[0]
 
     md_detection_binary = (
         (pred_stat < threshold_negative) |
         (pred_stat > threshold_positive)
     ).astype(int)
     
-    # information-theoretic analysis
-    info_detection_binary = (pred_info > 0.001).astype(int)
-    
-    #print(md_detection_binary, info_detection_binary)
-    #print(pred_stat, pred_info, threshold)
-    pred = np.logical_and(md_detection_binary, info_detection_binary).astype(int)
+    info_detection_binary = (pred_info > config.THRESHOLD_DIVERGENCE).astype(int)
+
+    if method == "combined":
+        pred = np.logical_or(md_detection_binary, info_detection_binary).astype(int)
+    elif method == "mca":
+        pred = md_detection_binary
+    elif method == "divergence":
+        pred = info_detection_binary
+    else:
+        raise ValueError(f"Invalid method: {method}. Choose from 'combined', 'mca', or 'divergence'.")
+
     return pred
+
+# def detection_model_combined(pred_stat, pred_info, sigma, mean, threshold, threshold_negative):
+#     return 
+
+# def detection_model_mca(pred_stat, pred_info, sigma, mean, threshold, threshold_negative):
+#     return 0
+
+# def detection_model_divergence(pred_stat, pred_info, sigma, mean, threshold, threshold_negative):
+#     return 0
 
 
 def accuracy(pred, true):

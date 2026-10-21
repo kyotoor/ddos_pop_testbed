@@ -10,4 +10,6 @@ for i in range(len(window_size)):
     upper = np.percentile(md_normal, 95)
     threshold = np.array([lower, upper])
 
+    print(f"Window size: {window_size[i]}, Lower threshold: {lower}, Upper threshold: {upper}")
+
     np.save(config.DETECTION_MODEL_DIR + f"md_threshold_{window_size[i]}.npy", threshold)

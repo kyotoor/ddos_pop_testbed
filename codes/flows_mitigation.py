@@ -5,8 +5,9 @@ import flows_detection
 import argparse
 import pickle
 from concurrent.futures import ProcessPoolExecutor
+from itertools import repeat
 from pathlib import Path
-from window_schedule import DEFAULT_SCHEDULE, load_windows
+from window_schedule import load_windows
 import numpy as np
 
 cov = None
@@ -35,7 +36,7 @@ def init_worker(window_size):
     loaded_window_size = window_size
 
 
-def process_file(file_path):
+def process_file(file_path, method):
     file_path = Path(file_path)
     window_size = float(file_path.parent.name.removeprefix("window_"))
     if loaded_window_size != window_size:
@@ -77,12 +78,16 @@ def process_file(file_path):
         flags_reference_profile
     )
 
+    threshold = np.load(config.DETECTION_MODEL_DIR + f"md_threshold_{window_size}.npy")
+
     pred = flows_detection.detection_model(
         pred_stat,
         pred_info,
-        sigma,
-        mean,
-        config.THRESHOLD_ALPHA
+        #sigma,
+        #mean,
+        threshold,
+        method
+        #config.THRESHOLD_ALPHA
     )
 
     file_path.unlink()
@@ -95,12 +100,21 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--ip", required = True)
     parser.add_argument("--window_size", type = float)
-    parser.add_argument("--schedule", type = Path, default = DEFAULT_SCHEDULE)
+    parser.add_argument("--schedule", type = Path)
     parser.add_argument("--start-time", type = float)
+    parser.add_argument(
+        "--method",
+        choices = ["combined", "mca", "divergence"],
+        required = True,
+    )
+
     args = parser.parse_args()
 
     start_time = args.start_time if args.start_time is not None else time.time()
     scheduled = args.window_size is None
+    method = args.method
+
+
     if scheduled:
         windows = load_windows(args.schedule, args.ip)
         duration = (len(windows) - 1) * config.INTERVAL
@@ -128,7 +142,7 @@ def main():
 
             files = sorted(path.glob("window_*/*.pkl"))
             if files:
-                result = list(pool.map(process_file, files))
+                result = list(pool.map(process_file, files, repeat(method)))
                 #print(result)
                 #print(type(result), len(result), sum(result))
                 flat_array = np.concatenate(result)

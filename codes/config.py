@@ -7,6 +7,7 @@ import numpy as np
 DATA_DIR = "data/"
 ORIGINAL_DIR = DATA_DIR + "original/"
 CLOUDFLARE_DIR = DATA_DIR + "cloudflare/"
+
 # Output
 OUTPUT_DIR = "output/"
 PCAP_DIR =OUTPUT_DIR + "pcap/"
@@ -15,6 +16,7 @@ FLOWS_DIR = OUTPUT_DIR + "flows/"
 DETECTION_MODEL_DIR = OUTPUT_DIR + "detection_model/"
 ATTACK_SCHEDULER_DIR = OUTPUT_DIR + "attack_scheduler/"
 PRIORITY_SHEDULER_DIR = OUTPUT_DIR + "priority_scheduler/"
+
 # Results
 RESULTS_DIR = "results/"
 MAHALANOBIS_DIR = RESULTS_DIR + "mahalanobis/"
@@ -23,6 +25,7 @@ AMOUNT_PACKETS_DIR = RESULTS_DIR + "amount_packets/"
 CPU_USAGE_DIR = RESULTS_DIR + "cpu_usage/"
 QUEUE_DIR = RESULTS_DIR + "queue/"
 PREDICTION_DIR = RESULTS_DIR + "prediction/"
+
 # Figures
 FIGURES_DIR = "figures/"
 FIGURES_FLOWS_DIR = FIGURES_DIR + "flows/"
@@ -30,63 +33,52 @@ FIGURES_PACKETS_DIR = FIGURES_DIR + "packets/"
 FIGURES_CPU_USAGE_DIR = FIGURES_DIR + "cpu_usage/"
 FIGURES_MAHALANOBIS_DIR = FIGURES_DIR + "mahalanobis/"
 FIGURES_QUEUE_DIR = FIGURES_DIR + "queue/"
+
 # Models
 PRIORITY_MODELS_DIR = "priority/"
+
+# Evaluation
+EVALUATION_DIR = "evaluation/"
+DETECTION_METHODS = ["mca", "divergence", "combined"]
+PRIORITIES = ["small", "medium", "large", "lstm", "xgb_simple", "xgb", "ideal"]
  
 # data
-if not os.path.exists(DATA_DIR):
-    os.makedirs(DATA_DIR)
-if not os.path.exists(ORIGINAL_DIR):
-    os.makedirs(ORIGINAL_DIR)
-if not os.path.exists(CLOUDFLARE_DIR):
-    os.makedirs(CLOUDFLARE_DIR)
-# output
-if not os.path.exists(OUTPUT_DIR):
-    os.makedirs(OUTPUT_DIR)
-if not os.path.exists(PCAP_DIR):
-    os.makedirs(PCAP_DIR)
-if not os.path.exists(CSV_DIR):
-    os.makedirs(CSV_DIR)
-if not os.path.exists(DETECTION_MODEL_DIR):
-    os.makedirs(DETECTION_MODEL_DIR)
-if not os.path.exists(FLOWS_DIR):
-    os.makedirs(FLOWS_DIR)
-if not os.path.exists(ATTACK_SCHEDULER_DIR):
-    os.makedirs(ATTACK_SCHEDULER_DIR)
-if not os.path.exists(PRIORITY_SHEDULER_DIR):
-    os.makedirs(PRIORITY_SHEDULER_DIR)
-# results
-if not os.path.exists(RESULTS_DIR):
-    os.makedirs(RESULTS_DIR)
-if not os.path.exists(MAHALANOBIS_DIR):
-    os.makedirs(MAHALANOBIS_DIR)
-if not os.path.exists(AMOUNT_FLOWS_DIR):
-    os.makedirs(AMOUNT_FLOWS_DIR)
-if not os.path.exists(AMOUNT_PACKETS_DIR):
-    os.makedirs(AMOUNT_PACKETS_DIR)
-if not os.path.exists(CPU_USAGE_DIR):
-    os.makedirs(CPU_USAGE_DIR)
-if not os.path.exists(QUEUE_DIR):
-    os.makedirs(QUEUE_DIR)
-if not os.path.exists(PREDICTION_DIR):
-    os.makedirs(PREDICTION_DIR)
-# figures
-if not os.path.exists(FIGURES_DIR):
-    os.makedirs(FIGURES_DIR)
-if not os.path.exists(FIGURES_FLOWS_DIR):
-    os.makedirs(FIGURES_FLOWS_DIR)
-if not os.path.exists(FIGURES_PACKETS_DIR):
-    os.makedirs(FIGURES_PACKETS_DIR)
-if not os.path.exists(FIGURES_CPU_USAGE_DIR):
-    os.makedirs(FIGURES_CPU_USAGE_DIR)
-if not os.path.exists(FIGURES_MAHALANOBIS_DIR):
-    os.makedirs(FIGURES_MAHALANOBIS_DIR)
-if not os.path.exists(FIGURES_QUEUE_DIR):
-    os.makedirs(FIGURES_QUEUE_DIR)
-# models
-if not os.path.exists(PRIORITY_MODELS_DIR):
-    os.makedirs(PRIORITY_MODELS_DIR)
+os.makedirs(DATA_DIR, exist_ok = True)
+os.makedirs(ORIGINAL_DIR, exist_ok = True)
+os.makedirs(CLOUDFLARE_DIR, exist_ok = True)
 
+# output
+os.makedirs(OUTPUT_DIR, exist_ok = True)
+os.makedirs(PCAP_DIR, exist_ok = True)
+os.makedirs(CSV_DIR, exist_ok = True)
+os.makedirs(DETECTION_MODEL_DIR, exist_ok = True)
+os.makedirs(FLOWS_DIR, exist_ok = True)
+os.makedirs(ATTACK_SCHEDULER_DIR, exist_ok = True)
+os.makedirs(PRIORITY_SHEDULER_DIR, exist_ok = True)
+
+# results
+os.makedirs(RESULTS_DIR, exist_ok = True)
+os.makedirs(MAHALANOBIS_DIR, exist_ok = True)
+os.makedirs(AMOUNT_FLOWS_DIR, exist_ok = True)
+os.makedirs(AMOUNT_PACKETS_DIR, exist_ok = True)
+os.makedirs(CPU_USAGE_DIR, exist_ok = True)
+os.makedirs(QUEUE_DIR, exist_ok = True)
+os.makedirs(PREDICTION_DIR, exist_ok = True)
+
+# figures
+os.makedirs(FIGURES_DIR, exist_ok = True)
+os.makedirs(FIGURES_FLOWS_DIR, exist_ok = True)
+os.makedirs(FIGURES_PACKETS_DIR, exist_ok = True)
+os.makedirs(FIGURES_CPU_USAGE_DIR, exist_ok = True)
+os.makedirs(FIGURES_MAHALANOBIS_DIR, exist_ok = True)
+os.makedirs(FIGURES_QUEUE_DIR, exist_ok = True)
+
+# models
+os.makedirs(PRIORITY_MODELS_DIR, exist_ok = True)
+
+#evaluation
+os.makedirs(EVALUATION_DIR, exist_ok = True)
+    
 # Files input
 CSV_FILE_SUSPICIOUS = ORIGINAL_DIR + "20241119_anomalous_suspicious.csv"
 CSV_FILE_NOTICE = ORIGINAL_DIR + "20241119_notice.csv"
@@ -149,8 +141,17 @@ for ip in PRIVATE_IP_LIST:
     if not os.path.exists(AMOUNT_FLOWS_DIR + f"ip_{ip}/"):
         os.makedirs(AMOUNT_FLOWS_DIR + f"ip_{ip}/")
 
+# Evaluation
+for priority in PRIORITIES:
+    if not os.path.exists(EVALUATION_DIR + f"{priority}/"):
+        os.makedirs(EVALUATION_DIR + f"{priority}/")
+        for method in DETECTION_METHODS:
+            if not os.path.exists(EVALUATION_DIR + f"{priority}/{method}/"):
+                os.makedirs(EVALUATION_DIR + f"{priority}/{method}/")
+
 NETWORK_INTERFACE = "eth1"
 THRESHOLD_ALPHA = 1
+THRESHOLD_DIVERGENCE = 0.01
 
 # Detection model
 BYTES_BIN_EDGES = np.array([-np.inf, 10, 20, 30, 40, 50, 60, 100, 150, 200, np.inf])

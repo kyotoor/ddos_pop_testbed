@@ -6,7 +6,14 @@ import pickle
 import config
 
 
-DEFAULT_SCHEDULE = Path(config.PRIORITY_SHEDULER_DIR) / "window_schedule.pkl"
+SCHEDULE_LSTM = Path(config.PRIORITY_SHEDULER_DIR) / "window_schedule_lstm.pkl"
+SCHEDULE_XGB = Path(config.PRIORITY_SHEDULER_DIR) / "window_schedule_xgb.pkl"
+SCHEDULE_XGB_SIMPLE = Path(config.PRIORITY_SHEDULER_DIR) / "window_schedule_xgb_simple.pkl"
+SCHEDULE_IDEAL = Path(config.PRIORITY_SHEDULER_DIR) / "window_schedule_ideal.pkl"
+
+SCHEDULE_SMALL = Path(config.PRIORITY_SHEDULER_DIR) / "window_schedule_small.pkl"
+SCHEDULE_LARGE = Path(config.PRIORITY_SHEDULER_DIR) / "window_schedule_large.pkl"
+SCHEDULE_MEDIUM = Path(config.PRIORITY_SHEDULER_DIR) / "window_schedule_medium.pkl"
 
 
 def load_windows(path, ip):

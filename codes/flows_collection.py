@@ -9,7 +9,7 @@ import pickle
 import queue
 from datetime import datetime
 from pathlib import Path
-from window_schedule import DEFAULT_SCHEDULE, load_windows
+from window_schedule import load_windows
 
 windows = None
 start_time = None
@@ -142,7 +142,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--ip", required = True)
     parser.add_argument("--window_size", type=float)
-    parser.add_argument("--schedule", type=Path, default=DEFAULT_SCHEDULE)
+    parser.add_argument("--schedule", type=Path)
     parser.add_argument("--start-time", type=float)
     args = parser.parse_args()
     

@@ -7,7 +7,7 @@ import pickle
 from statistics import fmean
 import config
 import numpy as np
-from window_schedule import DEFAULT_SCHEDULE
+from window_schedule import SCHEDULE_LSTM, SCHEDULE_XGB, SCHEDULE_XGB_SIMPLE, SCHEDULE_IDEAL, SCHEDULE_SMALL, SCHEDULE_LARGE, SCHEDULE_MEDIUM
 
 def load_data(directory):
     directory = Path(config.CLOUDFLARE_DIR) / directory
@@ -19,11 +19,11 @@ def load_data(directory):
     return timestamps, values
 
 def load_priority():
-    np_lr = np.load(config.PRIORITY_MODELS_DIR + "lr_out.npy", allow_pickle = True)
+    np_lstm = np.load(config.PRIORITY_MODELS_DIR + "simple_lstm_out.npy", allow_pickle = True)
     np_simple_xgb = np.load(config.PRIORITY_MODELS_DIR + "xgbranker_simple_out.npy", allow_pickle = True)
     np_xgb = np.load(config.PRIORITY_MODELS_DIR + "xgbranker_out.npy", allow_pickle = True)
 
-    return np_lr, np_simple_xgb, np_xgb
+    return np_lstm, np_simple_xgb, np_xgb
 
 
 def create_window_schedule(ranks):
@@ -39,9 +39,9 @@ def create_window_schedule(ranks):
     }
 
 if __name__ == "__main__":
-    np_lr, np_simple_xgb, np_xgb = load_priority()
+    np_lstm, np_simple_xgb, np_xgb = load_priority()
     time_stamps, _ = load_data("2516")
-    time_stamps_test = time_stamps[-np_lr.shape[1]:]
+    time_stamps_test = time_stamps[-np_lstm.shape[1]:]
 
     out_put_dir = config.ATTACK_SCHEDULER_DIR
     asn_list = config.ASN_LIST
@@ -57,11 +57,11 @@ if __name__ == "__main__":
     for i, asn in enumerate(asn_list):
         timestamps, values = load_data(str(asn))
         
-        values_test = values[-np_lr.shape[1]:]
+        values_test = values[-np_lstm.shape[1]:]
         values_attack = values_test[start_index:end_index]
         values_all[i] = values_attack
 
-        timestamps_test = timestamps[-np_lr.shape[1]:]
+        timestamps_test = timestamps[-np_lstm.shape[1]:]
         timestamps_attack = timestamps_test[start_index:end_index]
         timestamps_all[i] = timestamps_attack
 
@@ -84,13 +84,13 @@ if __name__ == "__main__":
     # print(timestamps_all[:, 0])
 
     ## Priority Scheduler
-    np_lr_sheduled = np.argsort(np.argsort(-np_lr[:, start_index:end_index], axis = 0), axis = 0)
+    np_lstm_sheduled = np.argsort(np.argsort(-np_lstm[:, start_index:end_index], axis = 0), axis = 0)
     np_simple_xgb_sheduled = np_simple_xgb[:, start_index:end_index]
     np_xgb_sheduled = np_xgb[:, start_index:end_index]
     np_ideal_sheduled = np.argsort(np.argsort(-values_all, axis = 0), axis = 0)
 
     print("LSTM priority scheduler example...")
-    print(np_lr_sheduled[:, print_test_index])
+    print(np_lstm_sheduled[:, print_test_index])
     print("Simple XGB priority scheduler example...")
     print(np_simple_xgb_sheduled[:, print_test_index])
     print("XGB priority scheduler example...")
@@ -102,24 +102,28 @@ if __name__ == "__main__":
     for ip in window_schedule:
         window_schedule[ip] = [0.1] * len(window_schedule[ip])
 
-    #print(np_lr_sheduled.shape, np_simple_xgb_sheduled.shape, np_xgb_sheduled.shape)
-    #print(np_lr_sheduled[:, 0], np_simple_xgb_sheduled[:, 0], np_xgb_sheduled[:, 0])
+    window_schedule_lstm = create_window_schedule(np_lstm_sheduled)
+    window_schedule_xgb = create_window_schedule(np_xgb_sheduled)
+    window_schedule_xgb_simple = create_window_schedule(np_simple_xgb_sheduled)
+    window_schedule_ideal = create_window_schedule(np_ideal_sheduled)
+    window_schedule_small = {ip: [0.1] * len(window_schedule[ip]) for ip in window_schedule}
+    window_schedule_large = {ip: [2.0] * len(window_schedule[ip]) for ip in window_schedule}
+    window_schedule_medium = {ip: [0.5] * len(window_schedule[ip]) for ip in window_schedule}
 
-    #print(window_schedule)
-
-    #window_schedule = create_window_schedule(window_schedule)
-    # for ip in window_schedule:
-    #     window_schedule[ip] = [0.1] * len(window_schedule[ip])
-
-    np.save(config.PRIORITY_SHEDULER_DIR + "lr_out.npy", np_lr_sheduled, allow_pickle = True)
-    np.save(config.PRIORITY_SHEDULER_DIR + "xgbranker_simple_out_scheduled.npy", np_simple_xgb_sheduled, allow_pickle = True)
-    np.save(config.PRIORITY_SHEDULER_DIR + "xgbranker_out_scheduled.npy", np_xgb_sheduled, allow_pickle = True)
-
-    with DEFAULT_SCHEDULE.open("wb") as file:
-        pickle.dump(window_schedule, file, protocol=pickle.HIGHEST_PROTOCOL)
-
-    print(f"Window schedule saved to {DEFAULT_SCHEDULE}")
-
+    with SCHEDULE_LSTM.open("wb") as file:
+        pickle.dump(window_schedule_lstm, file, protocol = pickle.HIGHEST_PROTOCOL)
+    with SCHEDULE_XGB.open("wb") as file:
+        pickle.dump(window_schedule_xgb, file, protocol = pickle.HIGHEST_PROTOCOL)
+    with SCHEDULE_XGB_SIMPLE.open("wb") as file:
+        pickle.dump(window_schedule_xgb_simple, file, protocol = pickle.HIGHEST_PROTOCOL)
+    with SCHEDULE_IDEAL.open("wb") as file:
+        pickle.dump(window_schedule_ideal, file, protocol = pickle.HIGHEST_PROTOCOL)
+    with SCHEDULE_SMALL.open("wb") as file:
+        pickle.dump(window_schedule_small, file, protocol = pickle.HIGHEST_PROTOCOL)
+    with SCHEDULE_LARGE.open("wb") as file:
+        pickle.dump(window_schedule_large, file, protocol = pickle.HIGHEST_PROTOCOL)
+    with SCHEDULE_MEDIUM.open("wb") as file:
+        pickle.dump(window_schedule_medium, file, protocol = pickle.HIGHEST_PROTOCOL)
 
 
 

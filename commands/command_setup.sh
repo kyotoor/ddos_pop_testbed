@@ -33,14 +33,16 @@ do
     echo "$PRIVATE_IP"
 
     ssh -i ~/.ssh/id_rsa ryosuke@$IP "
+        echo 'Setting up the target machine...'
         sudo apt update
         sudo apt upgrade -y
         sudo apt install hping3 -y
-
+        
+        echo 'Configuring the network...'
         sudo ip addr add ${PRIVATE_IP}/24 dev eth0
         sudo apt install python3-scapy
     "    
 done
 
 # Set private IP address for the target machine
-sudo ip addr add 192.168.100.111/24 dev eth0
+# sudo ip addr add 192.168.100.111/24 dev eth0

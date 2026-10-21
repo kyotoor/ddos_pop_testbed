@@ -1,17 +1,17 @@
 #!/bin/bash
 
-WINDOW_SIZE_LIST=(
-    "0.1"
-    "0.2"
-    "0.5"
-    "1.0"
-    "2.0"
-    "4.0"
-    "5.0"
-    "6.0"
-    "8.0"
-    "10.0"
-)
+# WINDOW_SIZE_LIST=(
+#     "0.1"
+#     "0.2"
+#     "0.5"
+#     "1.0"
+#     "2.0"
+#     "4.0"
+#     "5.0"
+#     "6.0"
+#     "8.0"
+#     "10.0"
+# )
 
 PRIVATE_IP_LIST=(
     "192.168.100.101"
@@ -28,4 +28,8 @@ PRIVATE_IP_LIST=(
 
 TIME=$(date +"%Y%m%d_%H%M%S")
 RECORD_INTERVAL=1.0
-WINDOW_SCHEDULE="${WINDOW_SCHEDULE:-output/priority_scheduler/window_schedule.pkl}"
+
+
+
+#WINDOW_SCHEDULE="${WINDOW_SCHEDULE:-output/priority_scheduler/window_schedule.pkl}"
+WINDOW_SCHEDULE="output/priority_scheduler/window_schedule_${PRIORITY}.pkl"

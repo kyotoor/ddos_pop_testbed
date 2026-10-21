@@ -1,19 +1,26 @@
 #!/bin/bash
 set -e
+
+echo "Priority: $PRIORITY"
+
+
+
 source commands/config.sh
-if [[ ! -f "$WINDOW_SCHEDULE" ]]; then
-    echo "Missing window schedule: $WINDOW_SCHEDULE. Run uv run codes/scheduler_creation.py first." >&2
-    exit 1
-fi
+# if [[ ! -f "$WINDOW_SCHEDULE" ]]; then
+#     echo "Missing window schedule: $WINDOW_SCHEDULE. Run uv run codes/scheduler_creation.py first." >&2
+#     exit 1
+# fi
 /bin/bash commands/command_schedule.sh
 
 export START_TIME="$(python3 -c 'import time; print(time.time() + 5)')"
+
 PIDS=()
 cleanup() {
     for PID in "${PIDS[@]}"; do
         kill -- "-$PID" 2>/dev/null || true
     done
 }
+
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM

@@ -53,16 +53,8 @@ sudo nc -4 -ulk 80 # On WSL of Windows
 Prepare the attack and priority schedules from the Cloudflare data:
 
 ```bash
-
-
-uv run codes/scheduler_creation.py
 /bin/bash commands/command_evaluation.sh
 uv run codes/visualization.py
-
-
-
-
-
 ```
 
 ```bash
