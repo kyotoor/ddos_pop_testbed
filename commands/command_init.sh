@@ -10,7 +10,7 @@ rm -r output/queue/
 rm -r output/cpu_usage/
 rm -r results/queue/
 rm -r results/prediction/
-#rm -rf evaluation/
+rm -rf evaluation/
 
 uv run codes/config.py
 

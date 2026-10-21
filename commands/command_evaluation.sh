@@ -4,8 +4,8 @@ source commands/config.sh
 
 METHODS=(
     "combined"
-    "mca"
-    "divergence"
+    # "mca"
+    # "divergence"
 )
 
 PRIORITIES=(
@@ -34,8 +34,8 @@ for priority in "${PRIORITIES[@]}"; do
 
         uv run codes/visualization.py
 
-        #mkdir -p "evaluation/${priority}/${method}"
+        mkdir -p "evaluation/${priority}/${method}"
         cp -r results/ figures/ "evaluation/${priority}/${method}/"
-        /bin/bash commands/command_init.sh
+        #/bin/bash commands/command_init.sh
     done
 done
