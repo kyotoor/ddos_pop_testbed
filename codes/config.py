@@ -151,7 +151,7 @@ for priority in PRIORITIES:
 
 NETWORK_INTERFACE = "eth1"
 THRESHOLD_ALPHA = 1
-THRESHOLD_DIVERGENCE = 0.01
+THRESHOLD_DIVERGENCE = 0.001
 
 # Detection model
 BYTES_BIN_EDGES = np.array([-np.inf, 10, 20, 30, 40, 50, 60, 100, 150, 200, np.inf])

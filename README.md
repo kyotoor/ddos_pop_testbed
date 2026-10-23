@@ -61,6 +61,44 @@ uv run codes/visualization.py
 uv run codes/evaluation.py
 ```
 
+This saves the queue threshold curve to `codes/queue_threshold_curve.png` and a
+3-by-2 comparison of Small/Medium/Large Window Size, LSTM, XGBRanker, and the
+proposal to `codes/queue_comparison.png`. The comparison uses the original CSVs
+in `evaluation/<priority>/combined/results/queue/queue_count.csv`, with shared IP
+colors and legend and threshold lines at 3000, 4000, and 4500 queued flows.
+
+```bash
+# Generate only the comparison; select another detection method with --method.
+uv run codes/evaluation.py --plot comparison
+# Choose an output path for the comparison.
+uv run codes/evaluation.py --plot comparison --comparison-output evaluation/queue_comparison.png
+```
+
+Edit these settings at the top of `codes/evaluation.py` to adjust the comparison:
+
+```python
+QUEUE_Y_MAX = 5000
+QUEUE_THRESHOLDS = (3000, 4000, 4500)  # Use () to hide the red lines.
+```
+
+The comparison also prints completed threshold excursions summed across all IPs
+for each model and each threshold in `QUEUE_THRESHOLDS`. Consecutive samples
+strictly above a threshold count as one excursion when the queue returns to or
+below it. A segment already above the threshold at the start counts when it
+returns; a segment still above it at the end is excluded. Simultaneous excursions
+on different IPs count separately. Set `QUEUE_THRESHOLDS = ()` to disable both
+the lines and the counts. Counts use all samples, including values above the
+plot's Y-axis maximum.
+
+Each run also prints Recall per model from all
+`evaluation/<priority>/<method>/results/prediction/ip_*.txt` files. Each file
+contains `total_flows detected_flows`, as written by `flows_mitigation.py`.
+For the current attack-only experiments, Recall is the sum of detected flows
+divided by the sum of total flows across all IPs (TP / (TP + FN)), rather than
+an average of per-IP recalls. Missing prediction files or a total of zero are
+reported as `N/A`. Mixed benign/attack experiments require ground-truth labels
+to compute Recall; these summary files alone cannot provide it.
+
 [^1]: Education and Research Purpose only. 
 [^2]: https://docs.astral.sh/uv/
 [^3]: https://man7.org/linux/man-pages/man1/wget.1.html
