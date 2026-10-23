@@ -7,7 +7,7 @@ import pickle
 from statistics import fmean
 import config
 import numpy as np
-from window_schedule import SCHEDULE_LSTM, SCHEDULE_XGB, SCHEDULE_XGB_SIMPLE, SCHEDULE_IDEAL, SCHEDULE_SMALL, SCHEDULE_LARGE, SCHEDULE_MEDIUM
+from window_schedule import SCHEDULE_LSTM, SCHEDULE_XGB, SCHEDULE_XGB_SIMPLE, SCHEDULE_IDEAL, SCHEDULE_SMALL, SCHEDULE_LARGE, SCHEDULE_MEDIUM, SCHEDULE_ORDER
 
 def load_data(directory):
     directory = Path(config.CLOUDFLARE_DIR) / directory
@@ -37,6 +37,18 @@ def create_window_schedule(ranks):
         ip: windows[ranks[row].astype(int) // 2].tolist()
         for row, ip in enumerate(config.PRIVATE_IP_LIST)
     }
+
+# def create_window_schedule_order(ranks):
+#     ranks = np.asarray(ranks, dtype = float)
+#     expected_shape = (len(config.PRIVATE_IP_LIST), config.ATTACK_LENGTH + 1)
+    
+#     windows = np.asarray([0.1, 0.2, 0.5, 1.0, 2.0, 4.0, 5.0, 6.0, 8.0, 10.0], dtype = float)
+#     rank_count = len(windows)
+    
+#     return {
+#         ip: windows[ranks[row].astype(int)].tolist()
+#         for row, ip in enumerate(config.PRIVATE_IP_LIST)
+#     }
 
 if __name__ == "__main__":
     np_lstm, np_simple_xgb, np_xgb = load_priority()
@@ -109,6 +121,14 @@ if __name__ == "__main__":
     window_schedule_small = {ip: [0.1] * len(window_schedule[ip]) for ip in window_schedule}
     window_schedule_large = {ip: [2.0] * len(window_schedule[ip]) for ip in window_schedule}
     window_schedule_medium = {ip: [0.5] * len(window_schedule[ip]) for ip in window_schedule}
+    window_schedule_order = {
+        ip: [float(window)] * (config.ATTACK_LENGTH + 1)
+        for ip, window in zip(
+            config.PRIVATE_IP_LIST,
+            config.NETFLOW_WINDOW_LIST,
+            strict=True,
+        )
+    }
 
     with SCHEDULE_LSTM.open("wb") as file:
         pickle.dump(window_schedule_lstm, file, protocol = pickle.HIGHEST_PROTOCOL)
@@ -124,6 +144,8 @@ if __name__ == "__main__":
         pickle.dump(window_schedule_large, file, protocol = pickle.HIGHEST_PROTOCOL)
     with SCHEDULE_MEDIUM.open("wb") as file:
         pickle.dump(window_schedule_medium, file, protocol = pickle.HIGHEST_PROTOCOL)
+    with SCHEDULE_ORDER.open("wb") as file:
+        pickle.dump(window_schedule_order, file, protocol = pickle.HIGHEST_PROTOCOL)
 
 
 

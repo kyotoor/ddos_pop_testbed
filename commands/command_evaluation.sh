@@ -15,7 +15,8 @@ PRIORITIES=(
     "lstm"
     "xgb_simple"
     "xgb"
-    "ideal"
+    # "ideal"
+    # "order"
 )
 
 for priority in "${PRIORITIES[@]}"; do

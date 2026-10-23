@@ -40,7 +40,7 @@ PRIORITY_MODELS_DIR = "priority/"
 # Evaluation
 EVALUATION_DIR = "evaluation/"
 DETECTION_METHODS = ["mca", "divergence", "combined"]
-PRIORITIES = ["small", "medium", "large", "lstm", "xgb_simple", "xgb", "ideal"]
+PRIORITIES = ["small", "medium", "large", "lstm", "xgb_simple", "xgb", "ideal", "order"]
  
 # data
 os.makedirs(DATA_DIR, exist_ok = True)
@@ -164,7 +164,7 @@ ATTACK_LENGTH = 4 * 12
 TARGET_IP = "192.168.100.111"
 TARGET_PORT = 80
 #INTERVAL = 15 * 60
-INTERVAL = 3
+INTERVAL = 5
 TOTAL_DURATION = INTERVAL * ATTACK_LENGTH
 STOP_TIME = TOTAL_DURATION
 INTERVAL_SECOND = TOTAL_DURATION

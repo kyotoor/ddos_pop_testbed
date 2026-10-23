@@ -58,7 +58,7 @@ uv run codes/visualization.py
 ```
 
 ```bash
-uv run codes/visualization.py
+uv run codes/evaluation.py
 ```
 
 [^1]: Education and Research Purpose only. 

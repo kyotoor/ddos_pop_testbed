@@ -14,6 +14,7 @@ SCHEDULE_IDEAL = Path(config.PRIORITY_SHEDULER_DIR) / "window_schedule_ideal.pkl
 SCHEDULE_SMALL = Path(config.PRIORITY_SHEDULER_DIR) / "window_schedule_small.pkl"
 SCHEDULE_LARGE = Path(config.PRIORITY_SHEDULER_DIR) / "window_schedule_large.pkl"
 SCHEDULE_MEDIUM = Path(config.PRIORITY_SHEDULER_DIR) / "window_schedule_medium.pkl"
+SCHEDULE_ORDER = Path(config.PRIORITY_SHEDULER_DIR) / "window_schedule_order.pkl"
 
 
 def load_windows(path, ip):

@@ -87,13 +87,13 @@ for window in config.NETFLOW_WINDOW_LIST:
 
 # CPU usage results output
 dir_cpu_path = config.CPU_USAGE_DIR
-np_cpu_result = np.zeros((10, 3), dtype = float)
+np_cpu_result = np.full((len(config.PRIVATE_IP_LIST), 3), np.nan, dtype=float)
 
 fig, ax1 = plt.subplots(figsize=(10, 6))
 
 for ip in ips:
     load_ip_path = config.CPU_USAGE_DIR + f"ip_{ip}/"
-    files = os.listdir(load_ip_path)
+    files = sorted(os.listdir(load_ip_path)) if os.path.isdir(load_ip_path) else []
     df_list = []
     
     for file in files:
@@ -110,6 +110,8 @@ for ip in ips:
                 header = None,
                 names = ["elapsed_seconds", "cpu_usage", "real_mb", "virtual_mb"],
             )
+            if load_csv.empty:
+                continue
             
             total_elapsed = load_csv["elapsed_seconds"].iloc[-1]
             start_datetime = file_datetime + pd.to_timedelta(total_elapsed, unit = "s")
@@ -119,23 +121,23 @@ for ip in ips:
             )
 
             df_list.append(load_csv)
-            np_data = load_csv.to_numpy()
-            # print(np_data.shape)
-            # print("Average of CPU Usage for IP {}: {:.2f}%".format(ip, np_data[:, 1].mean()/20))
-            # print("Median of CPU Usage for IP {}: {:.2f}%".format(ip, np.median(np_data[:, 1])/20))
-            # print("p95 of CPU Usage for IP {}: {:.2f}%".format(ip, np.percentile(np_data[:, 1], 95)/20))
-
-            np_cpu_result[config.PRIVATE_IP_LIST.index(ip), 0] = np_data[:, 1].mean()/20
-            np_cpu_result[config.PRIVATE_IP_LIST.index(ip), 1] = np.median(np_data[:, 1])/20
-            np_cpu_result[config.PRIVATE_IP_LIST.index(ip), 2] = np.percentile(np_data[:, 1], 95)/20
-
             ax1.plot(
                 load_csv["datetime"],
                 load_csv["cpu_usage"]/20,
                 label = f"CPU ({ip})",
             )
             
-    combined_df = pd.concat(df_list, ignore_index = True)
+    if not df_list:
+        print(f"CPUログなし: {ip}")
+        continue
+    combined_df = pd.concat(df_list, ignore_index=True)
+    cpu_usage = combined_df["cpu_usage"].to_numpy(dtype=float) / 20
+    idx = config.PRIVATE_IP_LIST.index(ip)
+    np_cpu_result[idx] = [
+        cpu_usage.mean(),
+        np.median(cpu_usage),
+        np.percentile(cpu_usage, 95),
+    ]
 
 print(np_cpu_result)
 
@@ -150,9 +152,49 @@ ax1.grid(alpha = 0.3)
 fig.autofmt_xdate()
 fig.tight_layout()
 fig.savefig(os.path.join(config.FIGURES_CPU_USAGE_DIR, "cpu_usage.png"), dpi=300)
+plt.close(fig)
 #print(combined_df.head())
 
 # CPU usage graph
+# Fixed "order" experiment: IP and window lists have the same positional mapping.
+window_lengths = config.NETFLOW_WINDOW_LIST
+if len(window_lengths) != len(config.PRIVATE_IP_LIST):
+    raise ValueError("固定割当のグラフにはIP数とウィンドウ長の数が一致する必要があります。")
+average_results = np_cpu_result[:, 0]
+median_results = np_cpu_result[:, 1]
+x_positions = np.arange(len(window_lengths))
+
+fig, ax = plt.subplots(figsize=(6, 4))
+
+ax.plot(
+    x_positions,
+    average_results,
+    marker="o",
+    linewidth=2,
+    label="Average",
+)
+
+ax.plot(
+    x_positions,
+    median_results,
+    marker="s",
+    linewidth=2,
+    label="Median",
+)
+
+ax.set_xlabel("Window Length (s)")
+ax.set_ylabel("CPU Usage (%)")
+#ax.set_title("CPU Usage by Window Length")
+
+ax.set_xticks(x_positions, labels=[str(window) for window in window_lengths])
+ax.set_ylim(bottom=0)
+
+ax.legend(loc="upper right")
+ax.grid(alpha=0.3)
+
+plt.tight_layout()
+plt.savefig(os.path.join(config.FIGURES_CPU_USAGE_DIR, "cpu_usage_by_window_length.png"), dpi=300)
+plt.close(fig)
 
 
 
@@ -244,7 +286,7 @@ queue_data = pd.read_csv(queue_path, parse_dates=["timestamp"])
 queue_data = queue_data.sort_values("timestamp")
 queue_ip_labels = {ip.rsplit(".", 1)[-1]: ip for ip in config.PRIVATE_IP_LIST}
 
-fig, ax = plt.subplots(figsize=(12, 6))
+fig, ax = plt.subplots(figsize=(8, 4))
 for column in queue_data.columns:
     if column == "timestamp":
         continue
@@ -254,14 +296,20 @@ for column in queue_data.columns:
         label=queue_ip_labels.get(column, column),
     )
 
-ax.set_xlabel("Time")
-ax.set_ylabel("Queued Flows")
-ax.set_title("Flow Queue per IP")
+ax.axhline(y=4500, color="red", linestyle="--", linewidth=2)
+ax.axhline(y=4000, color="red", linestyle="--", linewidth=2)
+ax.axhline(y=3000, color="red", linestyle="--", linewidth=2)
+
+ax.set_ylim(0, 5000)
+#ax.set_xlabel("Time")
+#ax.set_ylabel("Queued Flows")
+ax.tick_params(axis="x", labelbottom=False)
+#ax.set_title("Flow Queue per IP")
 ax.set_ylim(bottom=0)
 ax.xaxis.set_major_locator(mdates.AutoDateLocator(minticks=4, maxticks=8))
 ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M:%S"))
 ax.ticklabel_format(axis="y", style="plain", useOffset=False)
-ax.legend(title="IP", ncol=2)
+#ax.legend(title="IP", ncol=2)
 ax.grid(alpha=0.3)
 fig.autofmt_xdate()
 fig.tight_layout()

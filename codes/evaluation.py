@@ -59,10 +59,10 @@ def main():
     if not datasets:
         parser.error("描画できるキューCSVがありません。評価結果または指定パスを確認してください。")
 
-    max_value = 3000
+    max_value = 5000
 
     thresholds = np.arange(max_value, -1, -1)  # 閾値をmax_valueから0へ1ずつ下げる
-    fig, ax = plt.subplots(figsize=(8, 5), layout="constrained")
+    fig, ax = plt.subplots(figsize=(6, 6), layout="constrained")
     for label, values in datasets:
         # CSVごとに「閾値以上の個数 ÷ 全観測数 × 100」を計算する。
         counts = values.size - np.searchsorted(np.sort(values), thresholds, side="left")
@@ -75,12 +75,12 @@ def main():
                 where="post", label=label, linewidth=2)
 
     ax.set(xlim=(max_value, 0), ylim=(0, 100), xlabel="Threshold",
-           ylabel="Queue observations at or above threshold", title="Queue threshold curves")
+           ylabel="Queue observations at or above threshold")
     ax.set_xticks(range(0, max_value + 1, 1000))
     ax.set_yticks(range(0, 101, 10))
     ax.yaxis.set_major_formatter(PercentFormatter(xmax=100, decimals=0))
     ax.grid(alpha=0.3)
-    ax.legend()
+    ax.legend(loc="upper left")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(args.output, dpi=220)
     plt.close(fig)
