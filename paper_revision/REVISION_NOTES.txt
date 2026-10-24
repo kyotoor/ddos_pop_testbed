@@ -1,0 +1,37 @@
+Revised manuscript: esample.tex
+
+The source retains the IPSJ document class, original authors, and citation keys.
+Use esample.tex in the original IPSJ project, or compile main.tex in this folder.
+
+Changes:
+- Ten initial candidate lengths are distinguished from five experimental lengths.
+- Ten ASes are assigned to five pairs of ranks; fixed windows are 0.1, 0.5, 2.0 s.
+- Detection matches the current two-sided TAM test OR information score.
+- Queue counts mean outstanding saved flow records, including work in processing.
+- The 4500-record threshold, 5000-record plot/score reference, completed overload
+  episodes, and sample-based normalized queue score are defined separately.
+- Experimental timing, workload description, and compact key parameters match code.
+- Numerical scenario results remain placeholders; CPU profiling values are
+  retained from the original manuscript. No new experiment was run.
+- No forced line breaks are used in prose; paragraphs are kept on single source lines.
+
+Files needed from the original project:
+  ipsj.cls and its required support files
+  ipsjunsrt-e.bst
+  ebibsample.bib
+  figures/system_overview.drawio (3).pdf (optional placeholder until restored)
+
+The two supplied queue figures are included in figures/.
+
+Verification:
+Balanced source structure, unique labels, and resolved internal references were
+checked. The queue-score equation was checked against its clipped-mean identity.
+Compilation was attempted but stopped at missing ipsj.cls; no successful PDF
+compilation or visual layout verification is claimed. Citation keys are unchanged
+from the original source, but bibliographic entries could not be checked without
+the original .bib file.
+
+Important experimental limitation:
+The implemented TAM 30th/70th-percentile interval can reject approximately 60%
+of a continuous benign calibration distribution before the OR information test.
+The revised paper identifies held-out false-positive calibration as necessary.

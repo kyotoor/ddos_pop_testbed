@@ -57,6 +57,23 @@ Prepare the attack and priority schedules from the Cloudflare data:
 uv run codes/visualization.py
 ```
 
+The default `ATTACK_MODE=flow` uses the existing flow-oriented traffic. To use
+SYN-only traffic with randomized source IP addresses and ports instead:
+
+```bash
+ATTACK_MODE=syn /bin/bash commands/command_evaluation.sh
+```
+
+Both modes use the same per-sender attack scheduler, shared start time, profile
+interpolation, and burst/noise calculation. Each sender uses its own subnet from
+`SYN_SOURCE_NETWORK_BY_IP` in `codes/config.py` (`198.18.1.0/24` through
+`198.18.10.0/24` by default). SYN packets randomize the usable source address,
+source port, and initial sequence number independently, without a handshake or
+payload. Collectors and packet counters map these subnets back to the original
+sender/AS, keeping the existing window schedules and evaluation paths.
+The existing sending loop treats the interpolated rate as a packet budget per
+iteration; it does not enforce an exact packets-per-second rate.
+
 ```bash
 uv run codes/evaluation.py
 ```
@@ -90,7 +107,9 @@ on different IPs count separately. Set `QUEUE_THRESHOLDS = ()` to disable both
 the lines and the counts. Counts use all samples, including values above the
 plot's Y-axis maximum.
 
-Each run also prints Recall per model from all
+Each run also prints Recall for all eight priorities (including `ideal` and
+`order`) and all three methods (`combined`, `mca`, `divergence`), regardless of
+`--method`, from all
 `evaluation/<priority>/<method>/results/prediction/ip_*.txt` files. Each file
 contains `total_flows detected_flows`, as written by `flows_mitigation.py`.
 For the current attack-only experiments, Recall is the sum of detected flows
@@ -98,6 +117,21 @@ divided by the sum of total flows across all IPs (TP / (TP + FN)), rather than
 an average of per-IP recalls. Missing prediction files or a total of zero are
 reported as `N/A`. Mixed benign/attack experiments require ground-truth labels
 to compute Recall; these summary files alone cannot provide it.
+
+Each run also prints `ProcessingCPU` in microseconds per processed packet for
+every priority and detection method. New mitigation runs write
+`CPU_seconds packet_count` to `results/prediction/timing_ip_<IP>.txt`; the
+evaluation script sums CPU seconds and packet counts across all IPs, then
+calculates `1e6 * total_CPU_seconds / total_packets`. Existing evaluation runs
+need to be rerun to collect timings; missing or incomplete timings and zero
+packets are reported as `N/A`.
+
+Timing covers feature preparation and detection inside each worker, excluding
+model/threshold loading, pickle I/O, observation-window waits, and queue waits.
+This measures average detection CPU cost, not packet latency or LSTM/XGB ranking
+inference (the ranking outputs are precomputed). The current detector computes
+both MCA and divergence scores for every method, so this metric measures the
+existing processing pipeline rather than separately optimized detectors.
 
 [^1]: Education and Research Purpose only. 
 [^2]: https://docs.astral.sh/uv/

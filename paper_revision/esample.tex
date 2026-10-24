@@ -1,0 +1,535 @@
+\documentclass[english,preprint]{ipsj}
+
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{array}
+\usepackage{balance}
+\usepackage{xurl}
+\usepackage{booktabs}
+\usepackage{color}
+
+\renewcommand{\tablename}{Tab.}
+\renewcommand{\figurename}{Fig.}
+
+% Result values were not included in the supplied experimental archive.
+% Replace every \resultpending after the final measurement campaign.
+\newcommand{\resultpending}{--}
+\newcommand{\figureplaceholder}[2]{%
+  \fbox{\parbox[c][#1][c]{0.94\linewidth}{\centering\small #2}}}
+
+\setcounter{volume}{34}
+\setcounter{number}{8}
+\setcounter{month}{8}
+\setcounter{year}{2026}
+\setcounter{page}{1}
+
+\makeatletter
+% Draft metadata: replace this line with \received and \accepted after review.
+\def\@uketsuke{Draft manuscript}
+\makeatother
+
+\begin{document}
+
+%\title{AS Risk-aware Computational Resource Allocation for DDoS Attack Traffic Detection at CDN PoPs}
+\title{AS Risk-aware Window Length Adjustment for DDoS Attack Traffic Detection at CDN PoPs}
+
+\affiliate{NAIST}{Nara Institute of Science and Technology, Ikoma, Nara 630--0192, Japan}
+
+\author{Ryosuke Araki}{NAIST}[araki.ryosuke.ao3@is.naist.jp]
+\author{Yuzo Taenaka}{NAIST}[yuzo@is.naist.jp]
+\author{Youki Kadobayashi}{NAIST}[youki-k@is.naist.jp]
+
+\begin{abstract}
+DDoS detection at content delivery network (CDN) Points of Presence (PoPs) requires timely decisions under limited processing capacity. This paper proposes an autonomous system (AS) risk-aware framework that assigns observation windows and corresponding flow detectors according to predicted AS attack risk. A shared learning-to-rank model orders ASes, and a rank-to-window mapping maintains monitoring for every AS. The framework considers ten candidate intervals spanning 0.1--10.0~s, while the allocation experiments use five intervals spanning 0.1--2.0~s. We adopt and refine a lightweight Triangle-based detector that combines two-sided Triangle Area Mapping distance tests with R\'{e}nyi-divergence scores derived from representative benign profiles. A single queue threshold is used to assess potential traffic redirection to another PoP when local detection becomes overloaded. We evaluate the framework using synthetic Layer-7-like attack traffic on a testbed emulating ten ASes with Raspberry Pi devices. Two attack scenarios compare the proposed method with LSTM-based allocation, plain XGBRanker-based allocation, and three fixed-window baselines. The evaluation examines attack-flow recall, queue accumulation, and potential redirection events to characterize the benefit of directing prompt inspection toward higher-risk ASes.
+
+\end{abstract}
+
+\begin{keyword}
+AS Prioritization, Dynamic Observation Window, DDoS Detection, CDN PoP
+\end{keyword}
+
+\maketitle
+
+\section{Introduction}
+
+Distributed Denial-of-Service (DDoS) attacks remain a direct threat to the availability of Internet services. Content delivery networks (CDNs) absorb part of this pressure by serving users from geographically distributed Points of Presence (PoPs), but a PoP is not an unlimited scrubbing facility. In particular, application- and transport-layer inspection consumes CPU cycles, memory, and flow-table entries even when the access link itself has not been saturated. Once local mitigation capacity is exhausted, a cloud service provider may redirect traffic to another PoP, a dedicated scrubbing center, or a blackhole. Such traffic engineering preserves the attacked service in severe cases, but it can add path stretch and latency for legitimate users and can move load to another constrained site \cite{usenix}.
+
+A PoP commonly receives traffic from several autonomous systems (ASes) through an Internet exchange or private interconnection. Treating all ingress ASes identically is simple, but it spends the same inspection effort on sources with different short-term attack risks. AS-level aggregation offers a useful control boundary: ingress interface and routing information can associate traffic with an adjacent source or transit AS, and resource limits can then be adjusted without relying only on spoofable end-host addresses. The control must nevertheless remain conservative, because a low-ranked AS can still carry an attack and a high-ranked AS can carry substantial benign traffic.
+
+Observation-window length is a central control variable in flow-based detection. A short window exposes bursts early and limits the time in which an attack remains unclassified, but it invokes feature extraction and classification more frequently. A long window amortizes this cost and provides more packets for flow characterization, at the price of slower decisions. Moreover, a model trained with one window is not necessarily calibrated for another: packet counts, byte counts, duration, and correlations all change with aggregation. Dynamic windowing is therefore useful only when a detector that matches the selected window is also chosen.
+
+This paper proposes an AS risk-aware window length adjustment framework for a CDN PoP. Every 15 minutes, the framework obtains an AS order from our prior learning-to-rank model \cite{ares-araki}. It maps high-risk ASes to short windows and low-risk ASes to longer windows, under limited local processing capacity. Instead of resizing one detector online, the PoP selects a pre-trained model from a window-indexed model bank. Each model combines a Triangle Area Mapping (TAM) representation of feature interactions with an information-theoretic distance from representative benign window distributions. The contributions are as follows.
+
+\begin{itemize}
+  \item We connect AS-level attack forecasting to an executable PoP control loop that jointly selects an observation window and its calibrated detector.
+  \item We adopt and refine Triangle-based profile analysis as a lightweight detection component for resource-constrained PoPs. The detector uses $k$-medoids to construct representative benign profiles and combines a R\'{e}nyi-divergence test with a two-sided TAM-distance test.
+  \item We define a reproducible testbed and evaluation protocol using attack devices, two attack scenarios with queue accumulation and potential traffic redirection treated as first-class outcomes alongside detection quality.
+\end{itemize}
+
+The proposed framework builds on two earlier studies while introducing substantial changes in both detection and resource-management mechanisms. 
+
+The TrustCom work \cite{triangle-mca-araki} introduced an information-theoretic Triangle-MCA detector for edge clouds. It divided labeled instances into fixed-size groups, constructed normal and attack profile sets, and performed offline comparisons using TAM statistics, covariance, and R\'{e}nyi divergence. Its objective was detection accuracy under a fixed aggregation policy; it neither distinguished ingress ASes nor controlled PoP resources or redirection. In contrast, this paper retains only representative benign windows, scores each completed window as it arrives, and combines the information and TAM component decisions through an OR rule after window-specific calibration. This transition from a two-class profile library to a one-class medoid bank is the principal detector adaptation for lowering the computational cost of online detection.
+
+The ARES work \cite{ares-araki} predicted which ASes would contribute more attack traffic in the next 15 minutes. It used STL-derived temporal features and XGBRanker and showed that a ranking formulation was operationally better aligned than per-AS traffic regression. That work stopped at the AS order: it did not collect packets, execute a detector, measure PoP CPU consumption, or decide whether traffic had to be redirected.  The present work consumes that order as a control signal, maps it to window-specific models, and evaluates the resulting detection and resource-allocation loop on a physical testbed.  Thus, the earlier papers provide the prediction and detection components, whereas this paper studies their resource-aware integration.
+
+The remainder of this paper is organized as follows. Section~\ref{related-works} reviews recent DDoS detection and resource-management research and identifies the research gap. Section~\ref{proposal} presents the proposed control and detection mechanisms. Section~\ref{testbed} explains traffic generation and testbed construction. Section~\ref{evaluation} defines the two-scenario evaluation and reporting layout. Section~\ref{limitation} discusses limitations and future work, and Section~\ref{conclusion} concludes the paper.
+
+\section{Related Work}\label{related-works}
+\subsection{DDoS Detection at the Edge}
+Recent work has moved DDoS detection toward programmable and distributed edges. Edge-based DDoS mitigation approaches \cite{light-weight,p4} reduce detection and response latency by processing traffic closer to the network edge, while distributed deep detectors \cite{smart-defense, deep-sdn, light-weight-iot} learn complex traffic patterns. These systems improve detection placement and classification, but do not formulate inspection configuration as a runtime control problem at the AS level.
+
+\subsection{DDoS Detection Methods}
+Statistical and information-theoretic methods provide compact and interpretable online traffic states. Information divergence has been used for DDoS detection \cite{renyi-ddos}, and R\'{e}nyi entropy has been used for low-rate DDoS detection in SDN \cite{low-rate-renyi}. Transformer-based forecasting captures longer temporal dependencies \cite{patchtst-ddos}, while seasonality-aware detection incorporates recurring source behavior \cite{lstm-ddos}. These methods dynamically update anomaly scores or traffic forecasts as new observations arrive. However, the observation window, detector configuration, and inspection cost generally remain common or fixed across monitored traffic sources.
+
+\subsection{DDoS Defence with AS-level}
+AS-level studies have shown that attack exposure and malicious activity are heterogeneous across networks. Macroscopic measurement studies characterize DoS targets and attack activity at the AS level \cite{ddos-as}, while AS-level tolerance analysis quantifies the distribution of IoT botnet activity across networks \cite{ddos-as-icc}. IXmon maps network flows to source and destination ASes, performs online anomaly detection for each service--destination-AS pair, and identifies source ASes contributing to detected DRDoS attacks \cite{drdos-ixp}. These studies establish ASes as useful units of measurement, aggregation, and attack attribution. Nevertheless, they do not use predicted AS-specific risk to dynamically assign different observation windows or detector configurations to individual ASes.
+
+Dynamic control has also been studied at larger network granularities. Anycast Agility \cite{usenix} uses BGP-based actions to shift traffic among PoPs during DDoS attacks. Its adaptation is therefore dynamic, but the controlled object is inter-PoP routing rather than intra-PoP inspection. It does not determine how a limited detection budget should be distributed among ASes observed at a single PoP.
+
+\begin{table*}[t]
+  \centering
+  \caption{Comparison of AS-level treatment and runtime adaptation.}
+  \label{tab:related}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{p{3.4cm}p{3.0cm}p{4.2cm}p{5.0cm}}
+    \hline
+    Approach
+    & Control granularity
+    & Runtime adaptation
+    & Difference from this work \\
+    \hline
+
+    Edge and deep detection
+    \cite{light-weight, p4, smart-defense, deep-sdn, light-weight-iot}
+    & Flow, switch, or edge node
+    & Online inference with a common detector
+    & No risk-conditioned per-AS configuration \\
+
+    Statistical and entropy detection
+    \cite{renyi-ddos, low-rate-renyi}
+    & Flow or traffic distribution
+    & Online anomaly-score updates
+    & Monitoring window and detector remain fixed \\
+
+    AS-level analysis and detection
+    \cite{ddos-as, drdos-ixp, ddos-as-icc}
+    & AS
+    & Offline analysis or online detection
+    & ASes are analyzed, but not dynamically controlled \\
+
+    Forecasting and seasonality
+    \cite{patchtst-ddos, lstm-ddos}
+    & Aggregate or source series
+    & Forecast or threshold updates
+    & Predictions do not configure per-AS inspection \\
+
+    Anycast traffic steering
+    \cite{usenix}
+    & PoP or prefix
+    & Dynamic inter-PoP routing
+    & No intra-PoP inspection allocation \\
+
+    Proposed framework
+    & AS within one PoP
+    & Per-AS window and detector switching
+    & Risk-conditioned inspection under limited processing capacity \\
+    \hline
+  \end{tabular}
+\end{table*}
+
+\subsection{Research Gap}
+Tab. \ref{tab:related} shows that AS-level visibility and dynamic operation have been studied separately. AS-level measurement and detection approaches characterize or identify attack activity at the AS granularity, but do not dynamically assign different monitoring configurations to individual ASes. Conversely, online detectors update their statistical states, and anycast defenses dynamically change routing, but neither performs proactive intra-PoP adaptation of inspection at the AS level. The unresolved gap is therefore not AS-level analysis or online detection alone, but risk-conditioned runtime configuration at the AS granularity.
+
+To the best of our knowledge, no examined approach uses predicted short-term AS risk to jointly update (i) the observation window and (ii) a detector calibrated for that window while assessing the resulting intra-PoP processing pressure. Our framework recomputes the AS risk order at each control interval and assigns more frequent inspection to higher-risk ASes and lower-cost monitoring to the remaining ASes. Every AS remains monitored; only the inspection configuration changes dynamically. Traffic redirection remains a fallback capacity action rather than the primary adaptation mechanism.
+
+\section{Proposed Framework}\label{proposal}
+
+\subsection{System Model and Assumptions}
+We consider a CDN PoP receiving traffic from $M$ monitored ASes. Each flow is associated with an AS context through ingress interfaces, routing information, or a provider-maintained mapping. The framework assigns a window length and a corresponding detector to each AS according to its predicted risk. Potential redirection triggers are evaluated using sampled counts of outstanding flow records in the local detection queue. Tab.~\ref{tab:notation} summarizes the notation.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Notation used in the proposed framework.}
+    \label{tab:notation}
+    \small
+        \begin{tabular}{@{}lp{0.80\columnwidth}@{}}
+        \hline
+        Symbol & Definition \\
+        \hline
+        $M$, $i$ & Number of monitored ASes and AS index. \\
+        $r_i$ & Predicted AS risk rank; rank 1 is highest. \\
+        $\mathcal{W}$, $K$ & Set of candidate window lengths and its size. \\
+        $w_k$, $\mathcal{M}_k$ & Window length and corresponding detector. \\
+        $k_i$ & Window index assigned to AS $i$. \\
+        $t$, $\ell$ & Collection-batch index and flow-record index. \\
+        $s_n$, $N$ & Queue sample time and number of samples. \\
+        $L_i(s_n)$ & Outstanding saved flow records for AS $i$ at sample time $s_n$. \\
+        $L_{\mathrm{th}}$ & Single queue threshold for potential redirection. \\
+        $\Delta_q$ & Nominal queue sampling interval. \\
+        $D^{\mathrm{T}}$, $D^{\mathrm{R}}$ & TAM distance and information score. \\
+        $a_k$, $b_k$ & Lower and upper benign TAM-distance thresholds. \\
+        $\theta_{\mathrm R}$ & Information-score threshold. \\
+        \hline
+    \end{tabular}
+\end{table}
+
+We initially consider $K=10$ candidate window lengths, indexed in ascending order as $w_0<\cdots<w_9$:
+
+\begin{equation}
+    \mathcal{W}=\{0.1, 0.2, 0.5, 1.0, 2.0, 4.0, 5.0, 6.0, 8.0, 10.0\}\,\mathrm{s}.
+    \label{eq:windowset}
+\end{equation}
+
+The candidate window lengths of 0.1 and 0.2~s are based on window lengths examined for flooding-attack detection \cite{window-size-small}. We combine these with the 0.5, 1.0, 2.0, 5.0, and 10.0~s window lengths evaluated for SYN-flood detection \cite{window-size-middle} and the 2.0, 4.0, 6.0, 8.0, and 10.0~s window lengths evaluated for low-rate DoS detection \cite{window-size-middle-mdpi}. The resulting ten candidate window lengths span 0.1--10.0~s, enabling evaluation of the trade-off between detection delay and CPU usage. Tab.~\ref{tab:CPU_usage} reports the average and median CPU usage for each window length under the same attack scenario, with a separate column reserved for recall.
+
+Fig.~\ref{fig:cpu-window} shows an overall reduction in CPU usage as the window length increases. The mean decreases from 16.39\% at 0.1~s to 6.90\% at 10.0~s, although the reduction is not strictly monotonic. The median falls particularly sharply between 2.0 and 4.0~s, indicating that longer collection intervals produce more periods of low processing activity. For the design discussion, we assume that recall also tends to improve with longer windows because more packets are available to characterize each flow; this recall trend remains a working hypothesis until the corresponding measurements are added. Longer windows therefore offer potential benefits in processing cost and detection coverage, while shorter windows make records available for decisions sooner. The proposed allocation balances these objectives by assigning shorter windows to higher-risk ASes. This initial characterization covers all ten candidate lengths; the restricted set used for allocation experiments is specified in Sec.~\ref{evaluation}. 
+
+\begin{table}[h]
+    \centering
+    \caption{Average and median CPU usage and recall for each candidate window length}
+    \label{tab:CPU_usage}
+    \small
+    \begin{tabular}{crrr}
+        \hline
+        Window Length (s) & Average & Median & Recall (\%) \\
+        \hline
+        0.1 & 16.39\% & 17.44\% & \\
+        0.2 & 14.86\% & 16.38\% & \\
+        0.5 & 14.74\% & 16.28\% & \\
+        1.0 & 13.23\% & 14.59\% & \\
+        2.0 & 11.33\% & 14.37\% & \\
+        4.0 & 8.82\% & 2.45\% & \\
+        5.0 & 7.68\% & 1.11\% & \\
+        6.0 & 7.24\% & 1.49\% & \\
+        8.0 & 7.39\% & 1.29\% & \\
+        10.0 & 6.90\% & 1.09\% & \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1\linewidth]{figures/cpu_usage_by_window_length.png}
+    \caption{Visualized average and median CPU usage for each window length}
+    \label{fig:cpu-window}
+\end{figure}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/system_overview.drawio (3).pdf}
+    \caption{Overview of the proposed AS risk-aware PoP framework.}
+    \label{fig:system}
+\end{figure*}
+
+\subsection{Operational Workflow}
+Fig.~\ref{fig:system} illustrates the construction of the AS-ranking model and detection models for each window length, together with their use in online operation. The control plane follows our prior AS-ranking framework \cite{ares-araki}. For each AS, historical attack-volume observations are collected every 15 minutes, and the most recent 672 observations provide a one-week history. Robust scaling using the median and interquartile range, followed by a logarithmic transformation, reduces the influence of extreme traffic spikes. Seasonal-Trend decomposition based on LOESS (STL) separates each preprocessed series into trend, seasonal, and residual components. A feature profile is constructed from the original preprocessed series and its trend and seasonal components using the mean, median, minimum, maximum, standard deviation, recent values, and one-hot encoding of the rate of change. Training labels encode the observed ordering of ASes by attack volume, and XGBRanker learns to predict their relative attack contributions over the next 15 minutes.
+
+At each 15-minute ranking epoch, the trained model evaluates the updated feature profiles and produces ranks for all $M$ monitored ASes. The output is expressed as $\boldsymbol{r}=(r_1,\ldots,r_M)$, where $r_i\in\{1,\ldots,M\}$ and rank $1$ indicates the highest predicted attack contribution. Ties are resolved using a fixed AS-identifier order. This ordering supplies the priority for assigning window lengths; individual flow decisions are subsequently obtained from the selected detection models.
+
+Detection models are constructed independently from benign packet captures. For every candidate window length $w_k$, the captures are aggregated into unidirectional 5-tuple flow records to create a benign flow database. A detector $\mathcal{M}_k$ is calibrated using this database and stored in the detection model bank $\{\mathcal{M}_0,\ldots,\mathcal{M}_{K-1}\}$. Each detector therefore uses parameters learned from flows aggregated using its corresponding window length.
+
+During online operation, Eq.~\eqref{eq:rankmap} maps each AS rank directly to a window index. The index $k_i$ specifies both the window length $w_{k_i}$ and the detector $\mathcal{M}_{k_i}$ for AS $i$. The data plane groups incoming packets by AS context and unidirectional 5-tuple. When an AS-specific collection window closes, its flow records are added to the detection queue as a batch. Each batch is processed using its corresponding detector, producing one decision per flow. Changes to the assigned window length and detector take effect at collection boundaries, preserving consistency between flow aggregation and detector calibration.
+
+\subsection{From AS Rank to Window Length Decision}
+Let $r_i\in\{1,\ldots,M\}$ denote the predicted rank of AS $i$, where rank~1 indicates the highest risk. For $K$ active window lengths ordered as $w_0<\cdots<w_{K-1}$, the window index is determined by
+\begin{equation}
+    k_i=\left\lfloor\frac{K(r_i-1)}{M}\right\rfloor.
+    \label{eq:rankmap}
+\end{equation}
+AS $i$ uses window length $w_{k_i}$ and the corresponding detector $\mathcal{M}_{k_i}$. With $M=10$ and the full ten-length candidate set, ranks~1 through~10 map directly to indices~0 through~9. With fewer active lengths, consecutive ranks share a window, preserving the ordering from shorter windows for higher-risk ASes to longer windows for lower-risk ASes.
+
+In our allocation experiments, $M=10$ logical ASes share five active lengths from 0.1 to 2.0~s, so each length is assigned to two ASes at every ranking epoch. The exact subset and rank pairs are specified in Sec.~\ref{evaluation}. The assignment takes effect at a collection boundary, and each queued batch retains the detector associated with the window under which it was collected.
+
+The framework maintains a shared bank of 10 detector parameter sets corresponding to the full candidate set. Only five of these sets are used by the experimental scheduler. ASes assigned the same length use the same detector parameters, so the number of distinct models depends on the active window set rather than the number of monitored ASes.
+
+For AS prioritization, a single shared ranking model scores all monitored ASes, which are then ordered by their predicted scores. Compared with a forecasting configuration that maintains a separate LSTM model for each AS, this design reduces the number of prediction models from $M$ to one, or from 10 to 1 in our evaluation. For larger AS sets, Eq.~\eqref{eq:rankmap} assigns multiple ASes to each active length while retaining monitoring for all ASes.
+
+Although the ranking model is shared, each monitored AS requires feature processing and scoring, followed by sorting to obtain the ranks. The computational cost therefore increases with the number of monitored ASes, even when the number of prediction models remains one.
+
+\subsection{Online Triangle--R\'{e}nyi Detector}\label{sec:detector}
+At collection step $t$, the detector processes $N_t$ unidirectional flow records. A flow is identified by its source and destination IP addresses, source and destination ports, and transport protocol. We select four flow-level features based on \cite{netflow-ddos} and represent record $\ell$ as
+
+\begin{equation}
+    \boldsymbol{x}_{t,\ell}=(f_{\mathrm{flag}},b,n,\Delta t),
+    \label{eq:flowvec}
+\end{equation}
+
+where $f_{\mathrm{flag}}$ is the sum of numerical TCP-flag values over the flow's packets (zero for UDP), $b$ is the accumulated packet length in bytes, $n$ is the packet count, and $\Delta t$ is the elapsed time between the first and last packets. A single-packet flow is initialized with $\Delta t=10^{-6}$~s. Model $\mathcal{M}_k$ standardizes each feature using the mean and sample standard deviation of benign training flows aggregated using window length $w_k$. The standardized record is denoted by $\boldsymbol{z}_{t,\ell,k}$.
+
+For $d=4$ standardized features, Triangle Area Mapping (TAM) generates $q=d(d-1)/2=6$ signed components $\tau_{ab}(\boldsymbol{z})=z_a z_b/2$ for $a<b$ \cite{triangle-mca-araki}. Let $\bar{\boldsymbol{v}}_k$ and $\boldsymbol{\Sigma}_k$ be the sample mean and sample covariance matrix of benign training TAM vectors, and define $\boldsymbol{\delta}_{t,\ell,k}=\boldsymbol{\tau}(\boldsymbol{z}_{t,\ell,k})-\bar{\boldsymbol{v}}_k$. Assuming that $\boldsymbol{\Sigma}_k$ is nonsingular, the TAM distance is
+
+\begin{equation}
+    D^{\mathrm{T}}_{t,\ell,k}=\sqrt{\boldsymbol{\delta}_{t,\ell,k}^{\mathsf T}\boldsymbol{\Sigma}_k^{-1}\boldsymbol{\delta}_{t,\ell,k}}.
+    \label{eq:tmdistance}
+\end{equation}
+
+The information component uses the sequences of packet lengths and TCP-flag values within each flow. Let $\mathcal{F}=\{\mathrm{bytes},\mathrm{flags}\}$. Fixed bin edges define a histogram for each feature, and division by its total count produces a normalized histogram without an additive pseudocount. Denote the histogram of the observed flow by $Q^f_{t,\ell}$ and a benign training histogram by $P^f_{k,a}$, where $a$ indexes training flows.
+
+Offline construction removes duplicate histograms separately for each feature and applies $k$-medoids with Euclidean distance, the FasterPAM method, $J=3$ clusters, and random seed 0. The resulting reference set is $\mathcal{R}_k^f=\{M^f_{k,1},\ldots,M^f_{k,J}\}$. Each medoid is an observed benign histogram. The byte and flag reference sets are selected independently, so medoids with the same index need not originate from the same flow.
+
+An order-$1/2$ R\'{e}nyi estimator from \texttt{divergence}~1.8.0 compares each observed histogram with the benign reference histograms. The estimator treats histogram entries as samples and applies kernel density estimation to their values. Let $\widehat D_{1/2}(Q,P)$ denote the resulting estimate. The comparison with reference $j$ is
+
+\begin{equation}
+    R^f_{t,\ell,k,j}=\widehat D_{1/2}(Q^f_{t,\ell},M^f_{k,j}).
+    \label{eq:renyi}
+\end{equation}
+
+The information score sums the minimum values selected independently for the two features:
+
+\begin{equation}
+    D^{\mathrm{R}}_{t,\ell,k}=\sum_{f\in\mathcal{F}}\min_{1\leq j\leq J}R^f_{t,\ell,k,j}.
+    \label{eq:medoidscore}
+\end{equation}
+
+The TAM component uses a two-sided interval calibrated from benign training distances. Let $F_k^{-1}$ denote an empirical quantile of these distances. The lower and upper thresholds are
+\begin{equation}
+    a_k=F_k^{-1}(0.30),\qquad b_k=F_k^{-1}(0.70).
+    \label{eq:tamthresholds}
+\end{equation}
+The statistical component is triggered when the observed TAM distance is strictly below $a_k$ or strictly above $b_k$. The information component is triggered when $D^{\mathrm R}_{t,\ell,k}>\theta_{\mathrm R}$, where $\theta_{\mathrm R}=0.003$. Flow classification combines these component decisions through an OR rule:
+\begin{equation}
+\begin{split}
+    \widehat y_{t,\ell,k}=\mathbf{1}\bigl\{&
+    D^{\mathrm T}_{t,\ell,k}<a_k\ \lor\
+    D^{\mathrm T}_{t,\ell,k}>b_k\\
+    &{}\lor\ D^{\mathrm R}_{t,\ell,k}>\theta_{\mathrm R}\bigr\}.
+\end{split}
+    \label{eq:score}
+\end{equation}
+Here, $\mathbf{1}\{\cdot\}$ is the indicator function. A flow is classified as anomalous when either component is triggered. The TAM-only and information-only variants retain their respective component tests. The OR rule preserves attacks detected by either component on the same records, while its false-positive behavior depends on the selected thresholds. The saved benign distance standard deviation is not used in the current decision rule.
+
+\subsection{Model Storage by Window Length}
+A detector $\mathcal{M}_k$ is specified by its feature means and standard deviations, TAM centroid and covariance matrix, lower and upper TAM thresholds $a_k$ and $b_k$, and separate byte and flag medoid arrays. Model files are indexed by window length. Histogram bin edges and decision thresholds complete the detector specification.
+
+The model-selection rule associates each assigned window length $w_k$ with the parameters calibrated for that window length. The resulting model-bank formulation separates offline parameter estimation from online allocation and flow classification.
+
+\subsection{Queue-based Redirection Policy}
+Let $L_i(s_n)$ denote the number of outstanding flow records for AS $i$ at queue sample time $s_n$. The queue counter sums the records in saved batch files across all window lengths for that AS. Since a file is removed after detection finishes, the count includes saved batches awaiting processing and those currently being processed. It excludes the open collection window and batches not yet written to disk. The queue unit is therefore flow records, not packets or bytes.
+
+The queue is sampled at a nominal interval of $\Delta_q=1$~s. We use a single per-AS threshold, $L_{\mathrm{th}}=4500$ flow records, for all methods and both scenarios. A potential redirection condition is $L_i(s_n)>L_{\mathrm{th}}$. This threshold represents an operational overload criterion rather than a hard capacity enforced on the queue.
+
+A sustained above-threshold period is treated as one potential redirection episode. Following the evaluation code, the completed-episode count is
+\begin{equation}
+    N_{\mathrm{red}}=\sum_{i=1}^{M}\sum_{n=1}^{N-1}
+    \mathbf{1}\{L_i(s_n)>L_{\mathrm{th}},\,L_i(s_{n+1})\leq L_{\mathrm{th}}\},
+    \label{eq:redirectioncount}
+\end{equation}
+where $N$ is the number of sample rows. An episode already in progress at the first sample is counted if it ends during the observation period; an episode still in progress at the last sample is not included in this completed-episode count. Simultaneous episodes for different ASes are counted separately. The experiments record these potential events without performing actual traffic redirection, so the count is not a measurement of redirected packets or bytes. An example of the queue and its single threshold is shown in Fig.~\ref{fig:queue}.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=1\linewidth]{figures/queue_count_paper.png}
+    \caption{Example of outstanding flow records and a single redirection threshold.}
+    \label{fig:queue}
+\end{figure}
+
+\section{Attack Reproduction and Testbed}\label{testbed}
+
+\subsection{Topology and Devices}
+The testbed comprises Raspberry Pi 5 sender devices and a Windows detector host. Sender addresses range from \texttt{192.168.100.101} to \texttt{192.168.100.110}; the detector address is \texttt{192.168.100.111}. Each sender represents one logical AS in the allocation experiments. Tab.~\ref{tab:hardware} summarizes the hardware and software environment.
+
+\begin{table*}[t]
+    \centering
+    \caption{Testbed configuration}
+    \label{tab:hardware}
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{cccccc}
+        \hline
+        Role & Platform & Operating system & Memory & CPU & NIC \\
+        \hline
+        Sender & Raspberry Pi 5 & Debian GNU/Linux 13.5 & 4 GB & Arm Cortex-A76 (4 cores) & Raspberry Pi RP1\\% (1~Gbps, full duplex)\\
+        Detector & Windows Machine & Ubuntu 24.04 LTS (WSL 2) & 32 GB &Intel Core i7 (20 cores) & Intel I219-V\\% (1~Gbps, full duplex)\\
+        \hline
+    \end{tabular}
+\end{table*}
+
+The software environment uses Python 3.12, Scapy for packet I/O, NumPy and pandas for feature processing, scikit-learn for classification metrics, and psutil for process measurements. Packet collection uses \texttt{AsyncSniffer} with a \texttt{tcp or udp} filter. Packets are aggregated into unidirectional 5-tuple flow records containing the statistical features and packet-level sequences defined in Sec.~\ref{sec:detector}.
+
+\begin{table}[t]
+    \centering
+    \caption{Key parameters used in the allocation experiments.}
+    \label{tab:parameters}
+    \footnotesize
+    \setlength{\tabcolsep}{3pt}
+    \begin{tabular}{@{}p{0.45\columnwidth}p{0.48\columnwidth}@{}}
+    \hline
+    Parameter & Setting \\
+    \hline
+    Number of logical ASes & 10 \\
+    Active window lengths & 0.1, 0.2, 0.5, 1.0, 2.0~s \\
+    ASes per active length & 2 consecutive ranks \\
+    Fixed small/middle/large & 0.1 / 0.5 / 2.0~s \\
+    Historical/replay interval & 900~s / 10~s \\
+    TAM acceptance interval & Benign 30th--70th percentiles \\
+    R\'{e}nyi order / threshold & $1/2$ / 0.003 \\
+    Medoids per feature & 3; FasterPAM; seed 0 \\
+    Packet-length / flag bins & 10 / 10 \\
+    Queue sampling interval & Nominally 1~s \\
+    Single redirection threshold & 4500 flow records per AS \\
+    Queue-score normalization & 5000 flow records \\
+    Detection worker limit & 20 processes per AS \\
+    \hline
+    \end{tabular}
+\end{table}
+
+Tab.~\ref{tab:parameters} summarizes the principal settings. Packet-length histogram boundaries are $-\infty$, 10, 20, 30, 40, 50, 60, 100, 150, 200, and $+\infty$; TCP-flag boundaries are $-\infty$, 0, 2, 4, 8, 16, 32, 64, 128, 256, and $+\infty$. Each set defines ten bins. The same detector parameters and worker settings are used across allocation strategies.
+
+\subsection{Benign Profile Construction}
+Benign reference construction uses the MAWI trace dated November 19, 2024 \cite{mawi-archive}. Source and destination addresses and ports are matched against MAWILab suspicious and notice records \cite{mawilab}. Packets matching a suspicious rule without also matching a notice rule are excluded. The retained packets constitute the reference corpus.
+
+\subsection{Synthetic Layer-7 Attack Workload}
+The synthetic attack workload is based on the Layer-7 DDoS traffic profiles obtained from the Cloudflare Radar API and used in our prior ARES study \cite{ares-araki,cf_radar}. These profiles are scaled to the local testbed, providing an empirical basis for the workload's temporal variation. The generator uses the profiles to produce TCP packets carrying HTTP-like requests and payloads, thereby emulating application-layer attack traffic for flow-based detection.
+
+Each sender generates traffic to destination port 80 in groups of 100--300 synthetic flows. A flow uses a source port starting at 40000 plus its index and contains 4--101 packet-generation steps. The packet sequence begins with SYN and ACK packets, continues with payload-bearing PSH/ACK packets, and ends with FIN/ACK. Payload modes include HTTP-like GET requests, POST requests, fragmented GET requests, and arbitrary TCP payloads. Generated bodies contain 16--1400 bytes, while fragmented requests are divided into 8--32-byte segments. These sequences reproduce packet-level characteristics of Layer-7-like traffic; the generator does not establish complete TCP connections or process application responses.
+
+The selected profile is multiplied by $10^5$ and linearly interpolated between successive points to obtain a baseline requested packet count. The generator adds sinusoidal modulation with a 5~s period and a relative amplitude of 20\%, together with random fluctuations sampled uniformly between $-15\%$ and $15\%$. At each generation iteration, a random spike occurs with probability 10\% and multiplies the requested count by a factor sampled uniformly between two and five. Packets are sent in batches of at most 100. Random seed 43 is used for workload variation, with a source-specific seed for flow patterns. Since transmission time depends on the sender, the requested count is not an exact packets-per-second rate; observed packet counts are used to characterize the realized workload. An example of the synthetic attack traffic is shown in Fig.~\ref{fig:attack}.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=1.0\linewidth]{figures/packets_count.png}
+    \caption{Example of the generated synthetic Layer-7-like attack traffic.}
+    \label{fig:attack}
+\end{figure}
+
+\subsection{Attack Scenarios and Experimental Schedule}
+The evaluation uses two 12-hour historical periods selected from the prediction results of the ARES study \cite{ares-araki}. In \textbf{S1}, the proposed ranking method achieves lower AS-ranking error than LSTM; in \textbf{S2}, LSTM achieves lower error than the proposed method. Together, these scenarios provide 24 hours of historical traffic variation for examining resource allocation under conditions favorable to each method.
+
+The historical AS order is updated every 15 minutes. In the testbed, each historical interval is replayed over 10~s, so each 12-hour segment contains 48 intervals and corresponds to 480~s of replay. The current 96-interval configuration corresponds to 960~s for the full 24-hour profile. Collection windows remain measured in real seconds. Historical duration and testbed elapsed time are therefore reported separately.
+
+All allocation strategies use the same attack profile and generator seed within each scenario. Captured packet counts are recorded because identical seeds do not guarantee identical wall-clock arrival rates. Recall is evaluated on generated attack flows, while the MAWI corpus is used for benign reference construction. Results are reported separately for S1 and S2 to show how prediction performance affects recall, queue accumulation, and potential redirection.
+
+\section{Evaluation}\label{evaluation}
+
+\subsection{Compared Methods}
+The detector comparison comprises TAM-only detection, information-only detection, and the combined OR detector in Eq.~\eqref{eq:score}. TAM-only detection corresponds to the statistical Triangle-MCA component implemented in the code. Both component-only variants retain the same thresholds used by the combined detector, allowing their contributions to be compared on identical records.
+
+The allocation experiments use the following five-length subset of the ten candidates introduced in Sec.~\ref{proposal}:
+\begin{equation}
+    \mathcal{W}_{\mathrm{exp}}=\{0.1,0.2,0.5,1.0,2.0\}\,\mathrm{s}.
+    \label{eq:experimentalwindows}
+\end{equation}
+With $M=10$ and $K=5$, Eq.~\eqref{eq:rankmap} becomes $k_i=\lfloor(r_i-1)/2\rfloor$. Ranks~1--2 receive 0.1~s, ranks~3--4 receive 0.2~s, ranks~5--6 receive 0.5~s, ranks~7--8 receive 1.0~s, and ranks~9--10 receive 2.0~s. The full ten-length CPU characterization in Sec.~3.1 remains unchanged; the allocation comparison is restricted to this subset to keep the longest nominal collection interval at 2.0~s.
+
+The allocation comparison comprises the six strategies listed in Tab.~\ref{tab:results}. \emph{Shortest fixed}, \emph{uniform middle}, and \emph{longest fixed} assign observation intervals of 0.1, 0.5, and 2.0~s, respectively, to every AS. \emph{LSTM-based} orders ASes by predicted traffic magnitude. \emph{Simple XGBRanker} uses the same input features as \emph{Proposed} except for the STL-derived features, while \emph{Proposed} incorporates both statistical and STL features using the ARES learning-to-rank approach \cite{ares-araki}. All three adaptive strategies use the same rank-to-window mapping, active window set, switching rules, and detector bank. Thus, each adaptive method assigns exactly two ASes to each length, and only the AS ordering differs. Fixed strategies retain their assigned intervals.
+
+\subsection{Detection Performance}
+Detection performance is evaluated using recall. All detector variants are evaluated using the same traffic traces, ground-truth labels, and observation-interval settings. For attack-only traffic, recall is the total number of attack records detected across all ASes divided by the total number of attack records processed:
+\begin{equation}
+    \mathrm{Recall}=\frac{\sum_i\mathrm{TP}_i}{\sum_i(\mathrm{TP}_i+\mathrm{FN}_i)}.
+    \label{eq:recall}
+\end{equation}
+Tab.~\ref{tab:detector} reports recall separately for the two scenarios, allowing the detection methods to be compared independently of the allocation strategies. Longer windows are expected to improve recall under the design hypothesis in Sec.~3.1, while shorter windows allow earlier classification. The allocation comparison therefore considers recall together with queue behavior, rather than treating either metric alone as sufficient. False-positive performance requires a separate held-out benign evaluation.
+
+\begin{table}[htb]
+    \centering
+    \caption{Detection recall in the two scenarios.}
+    \label{tab:detector}
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{@{}lrr@{}}
+    \hline
+    Detector & \multicolumn{2}{c}{Recall (\%)} \\
+    \cline{2-3}
+     & Scenario 1 & Scenario 2 \\
+    \hline
+    TAM-only         & -- & -- \\
+    Information-only & -- & -- \\
+    Combined OR     & -- & -- \\
+    \hline
+    \end{tabular}
+\end{table}
+
+\subsection{Resource Allocation and Redirection}
+Tab.~\ref{tab:results} compares Queue Score, potential redirection events, and recall across the six allocation strategies in the two scenarios. Lower Queue Scores indicate less accumulation of saved flow records. Redirection is assessed using only the single threshold $L_{\mathrm{th}}=4500$ flow records per AS, applied identically to every method and both scenarios. The event count follows Eq.~\eqref{eq:redirectioncount}; a continuous exceedance contributes one completed episode rather than one event per sample.
+
+Because no routing action is executed in the testbed, the reported event count represents potential redirection demand rather than a percentage of redirected traffic. The proposed method aims to reduce this demand while retaining prompt inspection for high-risk ASes. All methods are compared over the same scenario duration, with collection-window settings taken from the five-length experimental set.
+
+\subsection{Queue Risk Score}
+To summarize queue accumulation beyond the single redirection threshold, we construct the diagnostic threshold curve
+\begin{equation}
+    E(q)=\frac{1}{MN}\sum_{i=1}^{M}\sum_{n=1}^{N}\mathbf{1}\{L_i(s_n)\geq q\},
+    \label{eq:queuecurve}
+\end{equation}
+where $N$ is the number of retained sample rows. The plotted value $100E(q)$ is the percentage of AS--sample observations at or above queue level $q$. The variable $q$ is used to describe the queue distribution; it does not define additional redirection policies. The operational redirection threshold remains fixed at $L_{\mathrm{th}}$.
+
+The Queue Score is the normalized area under this curve over integer queue levels from 1 to $L_{\max}=5000$:
+\begin{equation}
+    S_Q=\frac{1}{L_{\max}}\sum_{q=1}^{L_{\max}}E(q)
+    =\frac{\sum_{i=1}^{M}\sum_{n=1}^{N}\min\{L_i(s_n),L_{\max}\}}{MN L_{\max}}.
+    \label{eq:queuescore}
+\end{equation}
+The equality holds because queue lengths are integer record counts. Thus, $S_Q\in[0,1]$ measures the normalized clipped mean queue length, with lower scores indicating less saved-work backlog. The normalization level $L_{\max}$ is the plotting range, not a second redirection threshold or an enforced queue capacity. The threshold curve uses $\geq$, whereas the redirection condition uses strict $>$, consistent with the implementation.
+
+The score weights each AS and recorded sample equally. Queue samples have a nominal 1~s interval, and the same observation period is used for every method. Records still under collection are excluded from the queue, so a longer window can lower the measured backlog partly by delaying record submission or combining more packets into each record. Queue Score is therefore interpreted jointly with recall and the assigned observation intervals. The risk-aware allocation is intended to balance these effects by concentrating frequent inspection on the ASes with the highest predicted attack contribution.
+
+\begin{table*}[t]
+    \centering
+    \caption{Queue Score, potential redirection events at the single threshold $L_{\mathrm{th}}=4500$, and recall in the two historical scenarios.}
+    \label{tab:results}
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{@{}lrrrrrr@{}}
+    \hline
+     & \multicolumn{3}{c}{Scenario 1}
+     & \multicolumn{3}{c}{Scenario 2} \\
+    \cline{2-4}\cline{5-7}
+    Method
+     & Queue Score
+     & Redirection events
+     & Recall (\%)
+     & Queue Score
+     & Redirection events
+     & Recall (\%) \\
+    \hline
+    Shortest fixed (0.1 s)
+     & -- & -- & -- & -- & -- & -- \\
+    Uniform middle (0.5 s)
+     & -- & -- & -- & -- & -- & -- \\
+    Longest fixed (2.0 s)
+     & -- & -- & -- & -- & -- & -- \\
+    LSTM-based
+     & -- & -- & -- & -- & -- & -- \\
+    Simple XGBRanker
+     & -- & -- & -- & -- & -- & -- \\
+    Proposed
+     & -- & -- & -- & -- & -- & -- \\
+    \hline
+    \end{tabular}
+\end{table*}
+
+\begin{figure*}[htbp]
+    \centering
+    \includegraphics[width=0.8\linewidth]{figures/queue_graph.drawio (3).png}
+    \caption{Outstanding flow records for the six allocation strategies. The dashed line denotes the single redirection threshold.}
+    \label{fig:queue-comparison}
+\end{figure*}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1\linewidth]{figures/queue_threshold_curve.png}
+    \caption{Percentage of queue observations at or above each diagnostic queue level. The normalized area defines Queue Score; the operational redirection threshold remains fixed.}
+    \label{fig:queue-threshold}
+\end{figure}
+
+\section{Limitations and Future Work}\label{limitation}
+
+The TAM distance assumes nonzero feature scales and a nonsingular covariance matrix. Degenerate or strongly correlated traffic can violate these assumptions and requires an appropriate covariance estimator. The information component applies density estimation to histogram-entry values and is invariant to permutations of those values. It can therefore lose information about the original bin positions, limiting its ability to distinguish some packet-feature distributions.
+
+The two-sided TAM thresholds and OR decision rule must be calibrated against held-out benign traffic. In particular, the current 30th--70th-percentile interval is a sensitivity-oriented setting and does not establish a low false-positive rate. Queue measurements describe saved records rather than total unfinished work, and the experiments count potential redirection events without performing inter-PoP routing.
+
+A 15-minute ranking cycle limits the response to newly emerging attacks. A low-cost change detector that temporarily shortens observation intervals is a possible extension, together with drift-aware recalibration of benign profiles. Broader evaluation with UDP-based attacks, application-layer workloads, production routing, and hardware-assisted mitigation is necessary to characterize the deployment range.
+
+\section{Conclusion}\label{conclusion}
+This paper presents an AS risk-aware architecture that assigns observation intervals and corresponding flow detectors at a CDN PoP with limited processing capacity. The detector represents feature interactions through TAM and compares packet-level histogram profiles with benign medoids, combining the component decisions through an OR rule. The allocation formulation prioritizes observation frequency according to AS risk using a bank of window-specific detectors. The framework considers ten candidate window lengths, while the allocation experiments use five lengths from 0.1 to 2.0~s. The evaluation examines detection quality, queue accumulation, scenario dependence, and potential redirection events at a single threshold. The code is publicly available at \url{https://github.com/kyotoor/ddos_pop_testbed}.
+
+\begin{acknowledgment}
+We acknowledge the public Cloudflare Radar observations used by the prior AS-ranking study and for workload-shape motivation, and the MAWI/MAWILab datasets used for benign modeling.  This work was supported by JST SPRING, Grant Number JPMJSP2140.
+\end{acknowledgment}
+
+\bibliographystyle{ipsjunsrt-e}
+\bibliography{ebibsample}
+
+\end{document}

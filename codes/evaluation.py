@@ -14,9 +14,12 @@ import numpy as np
 FOLDER = Path(__file__).resolve().parent
 EVALUATION_DIR = FOLDER.parent / "evaluation"
 PRIORITIES = ["small", "medium", "large", "lstm", "xgb_simple", "xgb", "ideal"]
+PREDICTION_PRIORITIES = [*PRIORITIES, "order"]
+METHODS = ["combined", "mca", "divergence"]
 # 比較図の設定（ここを書き換えて調整する）
-QUEUE_Y_MAX = 4000  # Y軸の上限
-QUEUE_THRESHOLDS = (3000, 4000, 4500)  # 赤い閾値線・超過回数の集計対象。() で両方無効
+QUEUE_Y_MAX = 5000  # Y軸の上限
+QUEUE_THRESHOLDS = (4500, 4500, 4500)  # 赤い閾値線・超過回数の集計対象。() で両方無効
+
 QUEUE_PANELS = [
     ("small", "Small Window Size"),
     ("medium", "Medium Window Size"),
@@ -25,7 +28,6 @@ QUEUE_PANELS = [
     ("xgb_simple", "XGBRanker"),
     ("xgb", "XGBRanker + STL Component (Proposal)"),
 ]
-
 
 def load_queue_data(path):
     with path.open(encoding="utf-8-sig", newline="") as f:
@@ -87,23 +89,67 @@ def load_prediction_counts(directory):
     return total, detected
 
 
-def print_prediction_recalls(method):
+def print_prediction_recalls():
     # 現在の実験は攻撃フローのみ。pred=1が攻撃判定なので、
     # 全IPの検出数がTP、総フロー数から検出数を引いた値がFNとなる。
-    for priority, _ in QUEUE_PANELS:
-        label = f"{priority}/{method}"
-        directory = EVALUATION_DIR / priority / method / "results" / "prediction"
+    for priority in PREDICTION_PRIORITIES:
+        for method in METHODS:
+            label = f"{priority}/{method}"
+            directory = EVALUATION_DIR / priority / method / "results" / "prediction"
+            try:
+                total, detected = load_prediction_counts(directory)
+            except FileNotFoundError:
+                print(f"{label}: Recall=N/A（predictionファイルなし）")
+                continue
+            if total == 0:
+                print(f"{label}: Recall=N/A（総フロー数=0）")
+            else:
+                recall = detected / total
+                print(f"{label}: Recall={recall:.6f} ({recall:.2%}), "
+                      f"TP={detected}, FN={total - detected}")
+
+
+def load_processing_totals(directory):
+    """全IPの「検出処理CPU秒数 パケット数」を合算する。"""
+    paths = sorted(directory.glob("timing_ip_*.txt"))
+    if not paths:
+        raise FileNotFoundError("計測ファイルなし")
+    timing_names = {path.name for path in paths}
+    if any(f"timing_{path.name}" not in timing_names for path in directory.glob("ip_*.txt")):
+        raise FileNotFoundError("一部IPの計測ファイルなし")
+
+    cpu_seconds = 0.0
+    packet_count = 0
+    for path in paths:
         try:
-            total, detected = load_prediction_counts(directory)
-        except FileNotFoundError:
-            print(f"{label}: Recall=N/A（predictionファイルなし）")
-            continue
-        if total == 0:
-            print(f"{label}: Recall=N/A（総フロー数=0）")
-        else:
-            recall = detected / total
-            print(f"{label}: Recall={recall:.6f} ({recall:.2%}), "
-                  f"TP={detected}, FN={total - detected}")
+            seconds_text, packets_text = path.read_text(encoding="utf-8-sig").split()
+            seconds = float(seconds_text)
+            packets = int(packets_text)
+        except ValueError as error:
+            raise ValueError(f"{path}: CPU秒数とパケット数の2値が必要です。") from error
+        if not np.isfinite(seconds) or seconds < 0 or packets < 0:
+            raise ValueError(f"{path}: CPU秒数は有限の非負数、パケット数は非負整数が必要です。")
+        cpu_seconds += seconds
+        packet_count += packets
+    return cpu_seconds, packet_count
+
+
+def print_processing_times():
+    for priority in PREDICTION_PRIORITIES:
+        for method in METHODS:
+            label = f"{priority}/{method}"
+            directory = EVALUATION_DIR / priority / method / "results" / "prediction"
+            try:
+                cpu_seconds, packet_count = load_processing_totals(directory)
+            except FileNotFoundError as error:
+                print(f"{label}: ProcessingCPU=N/A（{error}）")
+                continue
+            if packet_count == 0:
+                print(f"{label}: ProcessingCPU=N/A（処理パケット数=0）")
+            else:
+                microseconds_per_packet = cpu_seconds / packet_count * 1_000_000
+                print(f"{label}: ProcessingCPU={microseconds_per_packet:.6f} µs/packet, "
+                      f"CPU={cpu_seconds:.6f}s, packets={packet_count}")
 
 
 def save_queue_comparison(method, output):
@@ -197,7 +243,8 @@ def save_threshold_curve(datasets, output):
 def main():
     parser = argparse.ArgumentParser(description="キューの閾値曲線と6手法の比較図を作成します。")
     parser.add_argument("csv_files", nargs="*", type=Path, help="閾値曲線用のCSV（省略時は全手法）")
-    parser.add_argument("--method", choices=["combined", "mca", "divergence"], default="combined")
+    parser.add_argument("--method", choices=METHODS, default="combined",
+                        help="キュー図の検出method（Recall・ProcessingCPUは全methodを表示）")
     parser.add_argument("--plot", choices=["both", "threshold", "comparison"], default="both")
     parser.add_argument("-o", "--output", type=Path, default=FOLDER / "queue_threshold_curve.png",
                         help="閾値曲線の出力先")
@@ -235,7 +282,8 @@ def main():
             parser.error(str(error))
 
     try:
-        print_prediction_recalls(args.method)
+        print_prediction_recalls()
+        print_processing_times()
     except ValueError as error:
         parser.error(str(error))
 

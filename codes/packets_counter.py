@@ -5,6 +5,7 @@ import threading
 import pickle
 import config
 import argparse
+from ipaddress import ip_network
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--start-time", type=float)
@@ -14,16 +15,22 @@ start_clock = time.monotonic() + start_epoch - time.time()
 end_clock = start_clock + config.STOP_TIME
 
 packet_count = {ip: 0 for ip in config.PRIVATE_IP_LIST}
+source_owner_by_ip = {ip: ip for ip in config.PRIVATE_IP_LIST}
+source_owner_by_ip.update({
+    str(address): ip
+    for ip, network in config.SYN_SOURCE_NETWORK_BY_IP.items()
+    for address in ip_network(network).hosts()
+})
 
 lock = threading.Lock()
 history = []
 
 def packet_handler(packet):
     if start_clock <= time.monotonic() < end_clock and IP in packet:
-        src_ip = packet[IP].src
-        if src_ip in packet_count:
+        source_owner = source_owner_by_ip.get(packet[IP].src)
+        if source_owner is not None:
             with lock:
-                packet_count[src_ip] += 1
+                packet_count[source_owner] += 1
 
 
 sniffer = AsyncSniffer(
