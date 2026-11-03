@@ -1,5 +1,6 @@
 #!/bin/bash
 source commands/config.sh
+
 START_TIME="${START_TIME:-$(date +%s)}"
 PIDS=()
 
@@ -14,4 +15,5 @@ STATUS=0
 for PID in "${PIDS[@]}"; do
     wait "$PID" || STATUS=1
 done
+
 exit "$STATUS"

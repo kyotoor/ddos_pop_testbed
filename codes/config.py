@@ -96,6 +96,8 @@ DETECTION_CM_OUTPUT = RESULTS_DIR + "confusion_matrix.csv"
 
 # Variables
 NETFLOW_WINDOW_LIST = [0.1, 0.2, 0.5, 1.0, 2.0, 4.0, 5.0, 6.0, 8.0, 10.0]
+#NETFLOW_WINDOW_LIST = [1.0, 2.0, 4.0, 5.0, 6.0, 8.0, 10.0]
+
 PRIVATE_IP_LIST = [
     "192.168.100.101",
     "192.168.100.102",
@@ -155,19 +157,35 @@ for priority in PRIORITIES:
             if not os.path.exists(EVALUATION_DIR + f"{priority}/{method}/"):
                 os.makedirs(EVALUATION_DIR + f"{priority}/{method}/")
 
-NETWORK_INTERFACE = "eth1"
+NETWORK_INTERFACE = "eth0"
 THRESHOLD_ALPHA = 1
-THRESHOLD_DIVERGENCE = 0.0035
+# Divergence threshold by window size (seconds).
+THRESHOLD_DIVERGENCE = {
+    0.1: 1.5,
+    0.2: 1.5,
+    0.5: 1.5,
+    1.0: 1.5,
+    2.0: 1.5,
+    # 4.0: 1.5,
+    # 5.0: 1.5,
+    # 6.0: 1.5,
+    # 8.0: 1.5,
+    # 10.0: 1.5,
+}
+
 THRESHOLD_MCA = 90
 
 # Detection model
-BYTES_BIN_EDGES = np.array([-np.inf, 10, 20, 30, 40, 50, 60, 100, 150, 200, np.inf])
-FLAGS_BIN_EDGES = np.array([-np.inf, 0, 2, 4, 8, 16, 32, 64, 128, 256, np.inf])
+# BYTES_BIN_EDGES = np.array([-np.inf, 10, 20, 30, 40, 50, 60, 100, 150, 200, np.inf])
+# FLAGS_BIN_EDGES = np.array([-np.inf, 0, 2, 4, 8, 16, 32, 64, 128, 256, np.inf])
+# Use 10 bins for both histograms.
+BYTES_BIN_EDGES = np.array([-np.inf, 50, 56, 60, 64, 68, 72, 76, 80, 100, np.inf])
+FLAGS_BIN_EDGES = np.array([-np.inf, 0.5, 1.5, 2.5, 4.5, 16.5, 17.5, 18.5, 20.5, 24.5, np.inf])
 
 # Attack Scheduler
-ATTACK_START_INDEX = 10000
+ATTACK_START_INDEX = 56345
 ASN_LIST = [2516, 3786, 4788, 4800, 9318, 17676, 18403, 45820, 55410, 55836]
-ATTACK_LENGTH = 4 * 24 * 3
+ATTACK_LENGTH = 4 * 24
 TARGET_IP = "192.168.100.111"
 TARGET_PORT = 80
 #INTERVAL = 15 * 60
@@ -175,4 +193,4 @@ INTERVAL = 10
 TOTAL_DURATION = INTERVAL * ATTACK_LENGTH
 STOP_TIME = TOTAL_DURATION
 INTERVAL_SECOND = TOTAL_DURATION
-ATTACK_SCALE = 100000
+ATTACK_SCALE = 1000000

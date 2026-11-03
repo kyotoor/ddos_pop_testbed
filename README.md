@@ -64,6 +64,34 @@ SYN-only traffic with randomized source IP addresses and ports instead:
 ATTACK_MODE=syn /bin/bash commands/command_evaluation.sh
 ```
 
+To test whether short observation windows retain enough information from each
+flow, use the optional clustered flow pattern:
+
+```bash
+ATTACK_FLOW_PATTERN=clustered /bin/bash commands/command_evaluation.sh
+uv run codes/evaluation.py --evaluation-dir evaluation_clustered \
+    --output evaluation_clustered/queue_threshold_curve.png \
+    --comparison-output evaluation_clustered/queue_comparison.png
+```
+
+The default `ATTACK_FLOW_PATTERN=interleaved` emits one packet from each active
+flow before returning to that flow. `clustered` emits 8–16 consecutive packets
+from the same flow per turn, or its remaining packets if fewer are left. This
+can let short windows observe multiple packets and TCP phases from a flow when
+the arrival rate is sufficient. It is a synthetic Recall sensitivity test;
+an improvement over Medium is not guaranteed. The pattern does not read XGB
+predictions or change the offered-rate schedule, window assignments, detector,
+or detection thresholds. The same pattern is applied to every compared method.
+It is available only with `ATTACK_MODE=flow`.
+
+Clustered results are saved under `evaluation_clustered/`; default interleaved
+results remain under `evaluation/`. Set `EVALUATION_ROOT` to choose another save
+directory. The sender logs the pattern, and clustered traffic has a distinct
+workload trace ID. Compare actual sent and captured counts across runs as well
+as Recall. Recall currently counts window-specific attack flow records, whose
+number changes with window size; it is not a common packet- or episode-level
+Recall. No benign background is added by this pattern.
+
 Both modes use the same per-sender attack scheduler, shared start time, profile
 interpolation, and burst/noise calculation. Each sender uses its own subnet from
 `SYN_SOURCE_NETWORK_BY_IP` in `codes/config.py` (`198.18.1.0/24` through
@@ -71,8 +99,24 @@ interpolation, and burst/noise calculation. Each sender uses its own subnet from
 source port, and initial sequence number independently, without a handshake or
 payload. Collectors and packet counters map these subnets back to the original
 sender/AS, keeping the existing window schedules and evaluation paths.
-The existing sending loop treats the interpolated rate as a packet budget per
-iteration; it does not enforce an exact packets-per-second rate.
+The interpolated profile multiplied by `ATTACK_SCALE` is interpreted as packets
+per second. The sender builds a deterministic schedule in 50 ms slots, with noise
+and bursts keyed by source IP and slot number. Fractional packet budgets carry
+between slots, and zero-rate periods send no packets. Elapsed time uses a
+monotonic clock. Expired work is skipped instead of sent in a catch-up burst;
+Scapy batch transmission can still overrun a slot. Each sender prints a workload
+trace ID, planned, sent, and expired packet counts, plus the number of batches
+that overran a slot. The launcher saves each sender's output to
+`results/attack/<timestamp>/ip_<IP>.log`. Compare trace IDs for the same source IP
+and check sent/expired counts across runs before attributing queue differences
+to window size. This replaces the previous per-loop packet budget, so the offered load has
+changed and earlier measurements are not directly comparable.
+
+Start each comparison with an empty `output/flows` directory and keep the same
+attack schedule, scale, and source configuration for every window size. Leftover
+batches are otherwise included in the next run. The measured queue counts saved
+flow records, including records being processed; a Small > Medium > Large queue
+ordering is a hypothesis to test, rather than a property enforced by the sender.
 
 ```bash
 uv run codes/evaluation.py
@@ -118,18 +162,25 @@ an average of per-IP recalls. Missing prediction files or a total of zero are
 reported as `N/A`. Mixed benign/attack experiments require ground-truth labels
 to compute Recall; these summary files alone cannot provide it.
 
-Each run also prints `ProcessingCPU` in microseconds per processed packet for
-every priority and detection method. New mitigation runs write
-`CPU_seconds packet_count` to `results/prediction/timing_ip_<IP>.txt`; the
-evaluation script sums CPU seconds and packet counts across all IPs, then
-calculates `1e6 * total_CPU_seconds / total_packets`. Existing evaluation runs
-need to be rerun to collect timings; missing or incomplete timings and zero
-packets are reported as `N/A`.
+Each run also prints `Median CPU (us/packet)` for every priority and detection
+method. Mitigation runs write one row per processed flow batch to
+`results/prediction/timing_batches_ip_<IP>.csv`, with the header
+`cpu_seconds,packet_count`. A batch is one `.pkl` file processed by a worker.
+The evaluation script calculates `1e6 * cpu_seconds / packet_count` for each
+batch, pools the batches from all IPs, and reports their median, giving each
+batch equal weight. Batches with zero packets are excluded from the median.
+Total CPU seconds and packet counts are also shown. The existing
+`timing_ip_<IP>.txt` aggregate files are still written, but cannot recover a
+batch median: existing experiments must be rerun to collect batch timings.
+Missing or incomplete batch timings, or no packets across all batches, are
+reported as `N/A`. A batch CSV is published only when the IP's run finishes
+successfully; a run with no processed batches produces a header-only CSV.
 
 Timing covers feature preparation and detection inside each worker, excluding
 model/threshold loading, pickle I/O, observation-window waits, and queue waits.
-This measures average detection CPU cost, not packet latency or LSTM/XGB ranking
-inference (the ranking outputs are precomputed). The current detector computes
+This reports the median of batch average detection CPU costs, rather than
+individual packet latencies or LSTM/XGB ranking inference (the ranking outputs
+are precomputed). The current detector computes
 both MCA and divergence scores for every method, so this metric measures the
 existing processing pipeline rather than separately optimized detectors.
 

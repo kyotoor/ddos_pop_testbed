@@ -2,19 +2,25 @@
 
 source commands/config.sh
 
+DEFAULT_EVALUATION_ROOT="evaluation"
+if [[ "${ATTACK_FLOW_PATTERN:-interleaved}" == "clustered" ]]; then
+    DEFAULT_EVALUATION_ROOT="evaluation_clustered"
+fi
+EVALUATION_ROOT="${EVALUATION_ROOT:-$DEFAULT_EVALUATION_ROOT}"
+
 METHODS=(
     "combined"
-    # "mca"
-    # "divergence"
+    "mca"
+    "divergence"
 )
 
 PRIORITIES=(
     "small"
     "medium"
     "large"
-    # "lstm"
-    # "xgb_simple"
     "xgb"
+    "lstm"
+    "xgb_simple"
     # "ideal"
     # "order"
 )
@@ -25,7 +31,6 @@ for priority in "${PRIORITIES[@]}"; do
         export METHOD="$method"
 
         echo "PRIORITY=$PRIORITY METHOD=$METHOD"
-        #command -v uv
 
         uv run psrecord "/bin/bash commands/command_main.sh" \
             --include-children \
@@ -35,8 +40,7 @@ for priority in "${PRIORITIES[@]}"; do
 
         uv run codes/visualization.py
 
-        mkdir -p "evaluation/${priority}/${method}"
-        cp -r results/ figures/ "evaluation/${priority}/${method}/"
-        #/bin/bash commands/command_init.sh
+        mkdir -p "${EVALUATION_ROOT}/${priority}/${method}"
+        cp -r results/ figures/ "${EVALUATION_ROOT}/${priority}/${method}/"
     done
 done

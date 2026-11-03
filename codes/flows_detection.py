@@ -2,7 +2,8 @@ import config
 import numpy as np
 import pandas as pd
 from sklearn.metrics import classification_report, confusion_matrix
-import divergence
+from dit import Distribution
+from dit.divergences import renyi_divergence
 import ast
 
 # Normalize data
@@ -84,6 +85,16 @@ def detection_flows_tam(cov, mean, std, tam, sigma, df_flows):
 
     return md_sqrt
 
+def renyi_divergence_pmf(p, q):
+    """Compare matching histogram bins at alpha=0.5, returning nats."""
+    outcomes = [(i,) for i in range(len(p))]
+    with np.errstate(divide="ignore"):
+        score = renyi_divergence(
+            Distribution(outcomes, p), Distribution(outcomes, q), alpha=0.5
+        ) * np.log(2)  # dit returns bits; preserve the existing threshold scale.
+    return max(float(score), 0.0)
+
+
 def detection_flows_info(
     df_flows, 
     bin_edges_bytes, 
@@ -119,9 +130,8 @@ def detection_flows_info(
             bytes_hist_ref = bytes_reference_profile[j, :]
             flags_hist_ref = flags_reference_profile[j, :]
 
-            # Calculate Renyi's divergence
-            renyi_div_bytes = divergence.renyi_divergence(p_bytes, bytes_hist_ref, alpha = 0.5)
-            renyi_div_flags = divergence.renyi_divergence(p_flags, flags_hist_ref, alpha = 0.5)
+            renyi_div_bytes = renyi_divergence_pmf(p_bytes, bytes_hist_ref)
+            renyi_div_flags = renyi_divergence_pmf(p_flags, flags_hist_ref)
 
             scores[j, 0] = renyi_div_bytes
             scores[j, 1] = renyi_div_flags
@@ -137,7 +147,7 @@ def detection_flows_info(
 
     return divergence_score_np
 
-def detection_model(pred_stat, pred_info, threshold, method):
+def detection_model(pred_stat, pred_info, threshold, method, window_size):
     # statistical analysis
     #print(pred_stat, pred_info)
     # print(pred_info)
@@ -151,7 +161,7 @@ def detection_model(pred_stat, pred_info, threshold, method):
         (pred_stat > threshold_positive)
     ).astype(int)
     
-    info_detection_binary = (pred_info > config.THRESHOLD_DIVERGENCE).astype(int)
+    info_detection_binary = (pred_info > config.THRESHOLD_DIVERGENCE[window_size]).astype(int)
 
     if method == "combined":
         pred = np.logical_or(md_detection_binary, info_detection_binary).astype(int)

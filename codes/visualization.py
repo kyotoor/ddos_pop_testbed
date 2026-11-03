@@ -70,20 +70,20 @@ plt.savefig(out_packets_path, dpi = 150)
 plt.close()
 
 # mahalanobis distance figure
-for window in config.NETFLOW_WINDOW_LIST:
-    load_path = config.MAHALANOBIS_DIR + f"md_normal_{window}.npy"
-    output_path = config.FIGURES_MAHALANOBIS_DIR + f"md_histogram_{window}.png"
+# for window in config.NETFLOW_WINDOW_LIST:
+#     load_path = config.MAHALANOBIS_DIR + f"md_normal_{window}.npy"
+#     output_path = config.FIGURES_MAHALANOBIS_DIR + f"md_histogram_{window}.png"
 
-    md_normal = np.load(load_path)
+#     md_normal = np.load(load_path)
 
-    plt.hist(md_normal, bins = 2000, alpha = 0.7, rwidth = 0.8)
-    plt.xlim(0, 150)
-    plt.ylim(0, 100000)
-    plt.xlabel("Mahalanobis Distance")
-    plt.ylabel("Frequency")
-    plt.title(f"Normal Distribution - Window {window}")
-    plt.savefig(output_path, dpi = 150)
-    plt.close()
+#     plt.hist(md_normal, bins = 2000, alpha = 0.7, rwidth = 0.8)
+#     plt.xlim(0, 150)
+#     plt.ylim(0, 100000)
+#     plt.xlabel("Mahalanobis Distance")
+#     plt.ylabel("Frequency")
+#     plt.title(f"Normal Distribution - Window {window}")
+#     plt.savefig(output_path, dpi = 150)
+#     plt.close()
 
 # CPU usage results output
 dir_cpu_path = config.CPU_USAGE_DIR
@@ -150,7 +150,7 @@ ax1.ticklabel_format(axis = "y", style = "plain", useOffset = False)
 ax1.legend(title = "IP", ncol = 2)
 ax1.grid(alpha = 0.3)
 fig.autofmt_xdate()
-fig.tight_layout()
+# fig.tight_layout()
 fig.savefig(os.path.join(config.FIGURES_CPU_USAGE_DIR, "cpu_usage.png"), dpi=300)
 plt.close(fig)
 #print(combined_df.head())
@@ -281,37 +281,37 @@ plt.close(fig)
 #     plt.close()
 
 # Queue length figure
-queue_path = os.path.join(config.QUEUE_DIR, "queue_count.csv")
-queue_data = pd.read_csv(queue_path, parse_dates=["timestamp"])
-queue_data = queue_data.sort_values("timestamp")
-queue_ip_labels = {ip.rsplit(".", 1)[-1]: ip for ip in config.PRIVATE_IP_LIST}
+# queue_path = os.path.join(config.QUEUE_DIR, "queue_count.csv")
+# queue_data = pd.read_csv(queue_path, parse_dates=["timestamp"])
+# queue_data = queue_data.sort_values("timestamp")
+# queue_ip_labels = {ip.rsplit(".", 1)[-1]: ip for ip in config.PRIVATE_IP_LIST}
 
-fig, ax = plt.subplots(figsize=(8, 4))
-for column in queue_data.columns:
-    if column == "timestamp":
-        continue
-    ax.plot(
-        queue_data["timestamp"],
-        queue_data[column],
-        label=queue_ip_labels.get(column, column),
-    )
+# fig, ax = plt.subplots(figsize=(8, 4))
+# for column in queue_data.columns:
+#     if column == "timestamp":
+#         continue
+#     ax.plot(
+#         queue_data["timestamp"],
+#         queue_data[column],
+#         label=queue_ip_labels.get(column, column),
+#     )
 
-ax.axhline(y=4500, color="red", linestyle="--", linewidth=2)
-ax.axhline(y=4000, color="red", linestyle="--", linewidth=2)
-ax.axhline(y=3000, color="red", linestyle="--", linewidth=2)
+# ax.axhline(y=4500, color="red", linestyle="--", linewidth=2)
+# ax.axhline(y=4000, color="red", linestyle="--", linewidth=2)
+# ax.axhline(y=3000, color="red", linestyle="--", linewidth=2)
 
-ax.set_ylim(0, 5000)
-#ax.set_xlabel("Time")
-#ax.set_ylabel("Queued Flows")
-ax.tick_params(axis="x", labelbottom=False)
-#ax.set_title("Flow Queue per IP")
-ax.set_ylim(bottom=0)
-ax.xaxis.set_major_locator(mdates.AutoDateLocator(minticks=4, maxticks=8))
-ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M:%S"))
-ax.ticklabel_format(axis="y", style="plain", useOffset=False)
-#ax.legend(title="IP", ncol=2)
-ax.grid(alpha=0.3)
-fig.autofmt_xdate()
-fig.tight_layout()
-fig.savefig(os.path.join(config.FIGURES_QUEUE_DIR, "queue_count.png"), dpi=150)
-plt.close(fig)
+# ax.set_ylim(0, 5000)
+# #ax.set_xlabel("Time")
+# #ax.set_ylabel("Queued Flows")
+# ax.tick_params(axis="x", labelbottom=False)
+# #ax.set_title("Flow Queue per IP")
+# ax.set_ylim(bottom=0)
+# ax.xaxis.set_major_locator(mdates.AutoDateLocator(minticks=4, maxticks=8))
+# ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M:%S"))
+# ax.ticklabel_format(axis="y", style="plain", useOffset=False)
+# #ax.legend(title="IP", ncol=2)
+# ax.grid(alpha=0.3)
+# fig.autofmt_xdate()
+# #fig.tight_layout()
+# fig.savefig(os.path.join(config.FIGURES_QUEUE_DIR, "queue_count.png"), dpi=150)
+# plt.close(fig)

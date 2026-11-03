@@ -1,18 +1,11 @@
 #!/bin/bash
 set -e
-
 echo "Priority: $PRIORITY"
-
-
-
 source commands/config.sh
-# if [[ ! -f "$WINDOW_SCHEDULE" ]]; then
-#     echo "Missing window schedule: $WINDOW_SCHEDULE. Run uv run codes/scheduler_creation.py first." >&2
-#     exit 1
-# fi
+
 /bin/bash commands/command_schedule.sh
 
-export START_TIME="$(python3 -c 'import time; print(time.time() + 5)')"
+export START_TIME="$(python3 -c 'import time; print(time.time() + 3)')"
 
 PIDS=()
 cleanup() {
@@ -22,8 +15,6 @@ cleanup() {
 }
 
 trap cleanup EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
 
 setsid /bin/bash commands/command_collection.sh &
 PID_COLLECTION=$!
@@ -47,6 +38,7 @@ PIDS+=("$PID_ATTACK")
 
 # Wait for all processes to finish (except queue)
 ACTIVE=("$PID_ATTACK" "$PID_COLLECTION" "$PID_MITIGATION" "$PID_COUNTER")
+
 while (( ${#ACTIVE[@]} )); do
     wait -n -p FINISHED "${ACTIVE[@]}"
     REMAINING=()

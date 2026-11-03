@@ -4,6 +4,7 @@ import config
 import flows_detection
 import argparse
 import pickle
+import csv
 from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
 from pathlib import Path
@@ -90,7 +91,8 @@ def process_file(file_path, method):
         #sigma,
         #mean,
         threshold,
-        method
+        method,
+        window_size
         #config.THRESHOLD_ALPHA
     )
 
@@ -134,12 +136,17 @@ def main():
     with ProcessPoolExecutor(max_workers = 20) as pool:
         output_path = config.PREDICTION_DIR + f"ip_{args.ip}.txt"
         timing_path = Path(config.PREDICTION_DIR) / f"timing_ip_{args.ip}.txt"
+        batch_timing_path = Path(config.PREDICTION_DIR) / f"timing_batches_ip_{args.ip}.csv"
+        batch_timing_tmp_path = batch_timing_path.with_suffix(".csv.tmp")
         # Do not leave timings from a previous run if this run fails.
         timing_path.unlink(missing_ok=True)
+        batch_timing_path.unlink(missing_ok=True)
+        batch_timing_tmp_path.unlink(missing_ok=True)
         pred_num = 0
         pred_normal = 0
         total_cpu_seconds = 0.0
         total_packets = 0
+        batch_timings = []
 
         while True:
             # Check the marker first: once present, the collector cannot add files.
@@ -159,6 +166,7 @@ def main():
                 flat_array = np.concatenate(predictions)
                 total_cpu_seconds += sum(cpu_seconds)
                 total_packets += sum(packet_counts)
+                batch_timings.extend(zip(cpu_seconds, packet_counts))
 
                 pred_num = pred_num + int(flat_array.size)
                 pred_normal = pred_normal + int(flat_array.sum()) 
@@ -169,6 +177,11 @@ def main():
                 timing_path.write_text(
                     f"{total_cpu_seconds} {total_packets}\n", encoding="utf-8"
                 )
+                with batch_timing_tmp_path.open("w", encoding="utf-8", newline="") as f:
+                    writer = csv.writer(f)
+                    writer.writerow(("cpu_seconds", "packet_count"))
+                    writer.writerows(batch_timings)
+                batch_timing_tmp_path.replace(batch_timing_path)
                 break
             else:
                 time.sleep(0.01)
