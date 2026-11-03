@@ -12,6 +12,7 @@ checkpoint.bin
 figures/
 priority/
 evaluation/
+backup/detection_model/
 
 # Virtual environments
 .venv
