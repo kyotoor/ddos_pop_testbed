@@ -2,16 +2,12 @@
 
 source commands/config.sh
 
-DEFAULT_EVALUATION_ROOT="evaluation"
-if [[ "${ATTACK_FLOW_PATTERN:-interleaved}" == "clustered" ]]; then
-    DEFAULT_EVALUATION_ROOT="evaluation_clustered"
-fi
-EVALUATION_ROOT="${EVALUATION_ROOT:-$DEFAULT_EVALUATION_ROOT}"
+EVALUATION_ROOT="${EVALUATION_ROOT:-evaluation}"
 
 METHODS=(
     "combined"
-    "mca"
-    "divergence"
+    # "mca"
+    # "divergence"
 )
 
 PRIORITIES=(

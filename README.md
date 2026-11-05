@@ -57,60 +57,56 @@ Prepare the attack and priority schedules from the Cloudflare data:
 uv run codes/visualization.py
 ```
 
-The default `ATTACK_MODE=flow` uses the existing flow-oriented traffic. To use
-SYN-only traffic with randomized source IP addresses and ports instead:
+The default `ATTACK_MODE=flow` generates synthetic HTTP-shaped TCP traffic.
+Each sender uses 100 fixed source ports (`40000`–`40099`) and emits one packet
+per stream in round-robin order. Each stream repeats a 13-packet cycle: SYN,
+ACK, ten complete HTTP/1.1 requests carried in PSH/ACK packets, and FIN/ACK.
+Requests alternate GET and POST, starting with GET, and use `/test`,
+`Host: <target IP>:<target port>`, and `Connection: keep-alive`.
+Each POST body consists of `X` bytes with a length drawn uniformly from the
+integers 128–1024. The random generator uses seed 43 combined with the source IP.
+
+Scapy constructs these packets without receiving server responses or completing
+TCP connections. This workload represents HTTP-shaped packet traffic for the
+flow detector; it does not measure request completion or HTTP-server load.
+The collector groups packets by five-tuple within each observation window, so
+it can merge repeated 13-packet cycles into one record. Recall counts those
+window-specific attack records, whose number changes with window size.
+
+The optional SYN mode generates SYN-only traffic with randomized source IP
+addresses and ports:
 
 ```bash
 ATTACK_MODE=syn /bin/bash commands/command_evaluation.sh
 ```
 
-To test whether short observation windows retain enough information from each
-flow, use the optional clustered flow pattern:
+In SYN mode, each sender uses its subnet from `SYN_SOURCE_NETWORK_BY_IP` in
+`codes/config.py` (`198.18.1.0/24` through `198.18.10.0/24` by default). Each
+packet independently randomizes its usable source address, source port, and
+initial sequence number. Collectors and packet counters map these subnets back
+to the original sender/AS.
 
-```bash
-ATTACK_FLOW_PATTERN=clustered /bin/bash commands/command_evaluation.sh
-uv run codes/evaluation.py --evaluation-dir evaluation_clustered \
-    --output evaluation_clustered/queue_threshold_curve.png \
-    --comparison-output evaluation_clustered/queue_comparison.png
-```
+Both modes use the same per-sender attack scheduler and shared start time.
+The profile multiplied by `ATTACK_SCALE` defines the planned rate in packets
+per second, including TCP control packets. The sender linearly interpolates
+the profile at the midpoint of each 50 ms slot, multiplies by the slot duration,
+and carries fractional packet budgets between slots. The profile alone determines
+this planned rate. Zero-rate periods send no packets, and each run lasts the
+configured duration. Packets are sent in batches of at most 100 using a monotonic
+clock. Expired work is skipped; Scapy batch transmission can still overrun a slot.
 
-The default `ATTACK_FLOW_PATTERN=interleaved` emits one packet from each active
-flow before returning to that flow. `clustered` emits 8–16 consecutive packets
-from the same flow per turn, or its remaining packets if fewer are left. This
-can let short windows observe multiple packets and TCP phases from a flow when
-the arrival rate is sufficient. It is a synthetic Recall sensitivity test;
-an improvement over Medium is not guaranteed. The pattern does not read XGB
-predictions or change the offered-rate schedule, window assignments, detector,
-or detection thresholds. The same pattern is applied to every compared method.
-It is available only with `ATTACK_MODE=flow`.
-
-Clustered results are saved under `evaluation_clustered/`; default interleaved
-results remain under `evaluation/`. Set `EVALUATION_ROOT` to choose another save
-directory. The sender logs the pattern, and clustered traffic has a distinct
-workload trace ID. Compare actual sent and captured counts across runs as well
-as Recall. Recall currently counts window-specific attack flow records, whose
-number changes with window size; it is not a common packet- or episode-level
-Recall. No benign background is added by this pattern.
-
-Both modes use the same per-sender attack scheduler, shared start time, profile
-interpolation, and burst/noise calculation. Each sender uses its own subnet from
-`SYN_SOURCE_NETWORK_BY_IP` in `codes/config.py` (`198.18.1.0/24` through
-`198.18.10.0/24` by default). SYN packets randomize the usable source address,
-source port, and initial sequence number independently, without a handshake or
-payload. Collectors and packet counters map these subnets back to the original
-sender/AS, keeping the existing window schedules and evaluation paths.
-The interpolated profile multiplied by `ATTACK_SCALE` is interpreted as packets
-per second. The sender builds a deterministic schedule in 50 ms slots, with noise
-and bursts keyed by source IP and slot number. Fractional packet budgets carry
-between slots, and zero-rate periods send no packets. Elapsed time uses a
-monotonic clock. Expired work is skipped instead of sent in a catch-up burst;
-Scapy batch transmission can still overrun a slot. Each sender prints a workload
-trace ID, planned, sent, and expired packet counts, plus the number of batches
-that overran a slot. The launcher saves each sender's output to
+Each sender logs a workload trace ID, planned, sent, and expired packet counts,
+and the number of batches that overran a slot. The launcher saves its output to
 `results/attack/<timestamp>/ip_<IP>.log`. Compare trace IDs for the same source IP
-and check sent/expired counts across runs before attributing queue differences
-to window size. This replaces the previous per-loop packet budget, so the offered load has
-changed and earlier measurements are not directly comparable.
+and actual sent/captured counts across runs before attributing differences to
+window size. This simplified generator is workload version 4. Its payloads and
+packet schedule differ from earlier versions, so rerun all compared methods
+with this version to obtain comparable results. The generator does not target
+a particular Recall value.
+
+Results are saved under `evaluation/` by default. Set `EVALUATION_ROOT` to choose
+another directory, and pass that directory to `codes/evaluation.py` with
+`--evaluation-dir` when generating the report.
 
 Start each comparison with an empty `output/flows` directory and keep the same
 attack schedule, scale, and source configuration for every window size. Leftover
@@ -133,6 +129,15 @@ colors and legend and threshold lines at 3000, 4000, and 4500 queued flows.
 uv run codes/evaluation.py --plot comparison
 # Choose an output path for the comparison.
 uv run codes/evaluation.py --plot comparison --comparison-output evaluation/queue_comparison.png
+```
+
+Missing queue CSVs in the archive are skipped. If none are available for a plot,
+that plot is not generated and Recall reporting still runs (`N/A` when prediction files are
+also missing). `commands/command_evaluation.sh` archives results under
+`evaluation/` after each experiment finishes. To plot the current run's queue CSV directly:
+
+```bash
+uv run codes/evaluation.py results/queue/queue_count.csv --plot threshold
 ```
 
 Edit these settings at the top of `codes/evaluation.py` to adjust the comparison:
@@ -161,28 +166,6 @@ divided by the sum of total flows across all IPs (TP / (TP + FN)), rather than
 an average of per-IP recalls. Missing prediction files or a total of zero are
 reported as `N/A`. Mixed benign/attack experiments require ground-truth labels
 to compute Recall; these summary files alone cannot provide it.
-
-Each run also prints `Median CPU (us/packet)` for every priority and detection
-method. Mitigation runs write one row per processed flow batch to
-`results/prediction/timing_batches_ip_<IP>.csv`, with the header
-`cpu_seconds,packet_count`. A batch is one `.pkl` file processed by a worker.
-The evaluation script calculates `1e6 * cpu_seconds / packet_count` for each
-batch, pools the batches from all IPs, and reports their median, giving each
-batch equal weight. Batches with zero packets are excluded from the median.
-Total CPU seconds and packet counts are also shown. The existing
-`timing_ip_<IP>.txt` aggregate files are still written, but cannot recover a
-batch median: existing experiments must be rerun to collect batch timings.
-Missing or incomplete batch timings, or no packets across all batches, are
-reported as `N/A`. A batch CSV is published only when the IP's run finishes
-successfully; a run with no processed batches produces a header-only CSV.
-
-Timing covers feature preparation and detection inside each worker, excluding
-model/threshold loading, pickle I/O, observation-window waits, and queue waits.
-This reports the median of batch average detection CPU costs, rather than
-individual packet latencies or LSTM/XGB ranking inference (the ranking outputs
-are precomputed). The current detector computes
-both MCA and divergence scores for every method, so this metric measures the
-existing processing pipeline rather than separately optimized detectors.
 
 [^1]: Education and Research Purpose only. 
 [^2]: https://docs.astral.sh/uv/

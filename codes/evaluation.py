@@ -3,7 +3,7 @@ import csv
 from datetime import datetime
 from pathlib import Path
 import sys
-
+import config
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -145,75 +145,6 @@ def print_prediction_recalls():
     )
 
 
-def load_processing_times(directory):
-    """全IPのバッチを集め、CPU秒数・パケット数の合計とバッチ別CPU時間の中央値を返す。"""
-    paths = sorted(directory.glob("timing_batches_ip_*.csv"))
-    expected_ips = {path.stem for path in directory.glob("ip_*.txt")}
-    expected_ips.update(path.stem.removeprefix("timing_")
-                        for path in directory.glob("timing_ip_*.txt"))
-    if not paths:
-        if expected_ips:
-            raise FileNotFoundError("Batch timing files unavailable; rerun experiment")
-        raise FileNotFoundError("No batch timing files")
-    batch_ips = {path.stem.removeprefix("timing_batches_") for path in paths}
-    if expected_ips - batch_ips:
-        raise FileNotFoundError("Incomplete batch timing files; rerun experiment")
-
-    cpu_seconds = 0.0
-    packet_count = 0
-    per_batch_microseconds = []
-    for path in paths:
-        try:
-            with path.open(encoding="utf-8-sig", newline="") as f:
-                reader = csv.DictReader(f, strict=True)
-                if reader.fieldnames != ["cpu_seconds", "packet_count"]:
-                    raise ValueError(f"{path}: expected CSV header: cpu_seconds,packet_count.")
-                for row in reader:
-                    location = f"{path}:{reader.line_num}"
-                    try:
-                        if None in row:
-                            raise ValueError("Unexpected extra columns")
-                        seconds = float(row["cpu_seconds"])
-                        packets = int(row["packet_count"])
-                    except (TypeError, ValueError) as error:
-                        raise ValueError(f"{location}: expected CPU seconds and an integer packet count.") from error
-                    if not np.isfinite(seconds) or seconds < 0 or packets < 0:
-                        raise ValueError(f"{location}: CPU seconds must be finite and non-negative; "
-                                         "packet count must be a non-negative integer.")
-                    cpu_seconds += seconds
-                    packet_count += packets
-                    if packets > 0:
-                        per_batch_microseconds.append(seconds / packets * 1_000_000)
-        except csv.Error as error:
-            raise ValueError(f"{path}: invalid batch timing CSV: {error}") from error
-    median_microseconds = float(np.median(per_batch_microseconds)) if per_batch_microseconds else None
-    return cpu_seconds, packet_count, median_microseconds
-
-
-def print_processing_times():
-    rows = []
-    for priority in PREDICTION_PRIORITIES:
-        for method in METHODS:
-            directory = EVALUATION_DIR / priority / method / "results" / "prediction"
-            try:
-                cpu_seconds, packet_count, median_microseconds = load_processing_times(directory)
-            except FileNotFoundError as error:
-                rows.append((priority, method, "N/A", "N/A", "N/A", str(error)))
-                continue
-            if packet_count == 0:
-                rows.append((priority, method, "N/A", f"{cpu_seconds:,.6f}", "0", "Packet count = 0"))
-            else:
-                rows.append((priority, method, f"{median_microseconds:,.6f}",
-                             f"{cpu_seconds:,.6f}", f"{packet_count:,}", "OK"))
-    print_table(
-        "Detection CPU processing time (all methods)",
-        ("Priority", "Method", "Median CPU (us/packet)", "Total CPU (s)", "Packets", "Status"), rows,
-        numeric_columns=(2, 3, 4),
-        note="Median across all IPs' batches of CPU seconds / processed packets, converted to us; "
-             "batches with zero packets are excluded.",
-    )
-
-
 def save_queue_comparison(method, output):
     if not np.isfinite(QUEUE_Y_MAX) or QUEUE_Y_MAX <= 0:
         raise ValueError("QUEUE_Y_MAX must be a finite, positive number.")
@@ -233,7 +164,9 @@ def save_queue_comparison(method, output):
         order = np.argsort(times, kind="stable")
         datasets[priority] = (times[order], columns, values[order])
     if not datasets:
-        raise ValueError("No queue CSV files are available for the comparison plot.")
+        print(f"Skipped queue comparison: no queue CSV files under {EVALUATION_DIR} "
+              f"for method {method}.", file=sys.stderr)
+        return
     print_queue_excursions([
         (f"{priority}/{method}", values) for priority, (_, _, values) in datasets.items()
     ])
@@ -319,7 +252,7 @@ def main():
     parser.add_argument("--evaluation-dir", type=Path, default=EVALUATION_DIR,
                         help="directory containing the saved priority/method results")
     parser.add_argument("--method", choices=METHODS, default="combined",
-                        help="detection method for queue plots (recall and CPU cover all methods)")
+                        help="detection method for queue plots (recall covers all methods)")
     parser.add_argument("--plot", choices=["both", "threshold", "comparison"], default="both",
                         help="plots to generate (default: both)")
     parser.add_argument("-o", "--output", type=Path, default=FOLDER / "queue_threshold_curve.png",
@@ -352,8 +285,12 @@ def main():
                 label = str(path)
             datasets.append((label, values))
         if not datasets:
-            parser.error("No queue CSV files are available. Check the evaluation results or input paths.")
-        save_threshold_curve(datasets, args.output)
+            if args.csv_files:
+                parser.error("No queue CSV files are available. Check the input paths.")
+            print(f"Skipped threshold curve: no queue CSV files under {EVALUATION_DIR} "
+                  f"for method {args.method}.", file=sys.stderr)
+        else:
+            save_threshold_curve(datasets, args.output)
 
     if args.plot in ("both", "comparison"):
         try:
@@ -363,7 +300,6 @@ def main():
 
     try:
         print_prediction_recalls()
-        print_processing_times()
     except ValueError as error:
         parser.error(str(error))
 

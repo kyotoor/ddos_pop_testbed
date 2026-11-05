@@ -161,11 +161,11 @@ NETWORK_INTERFACE = "eth0"
 THRESHOLD_ALPHA = 1
 # Divergence threshold by window size (seconds).
 THRESHOLD_DIVERGENCE = {
-    0.1: 1.5,
-    0.2: 1.5,
-    0.5: 1.5,
-    1.0: 1.5,
-    2.0: 1.5,
+    0.1: 3.0,
+    0.2: 3.0,
+    0.5: 3.0,
+    1.0: 3.0,
+    2.0: 3.0,
     # 4.0: 1.5,
     # 5.0: 1.5,
     # 6.0: 1.5,
@@ -193,4 +193,4 @@ INTERVAL = 10
 TOTAL_DURATION = INTERVAL * ATTACK_LENGTH
 STOP_TIME = TOTAL_DURATION
 INTERVAL_SECOND = TOTAL_DURATION
-ATTACK_SCALE = 1000000
+ATTACK_SCALE = 10000
