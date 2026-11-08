@@ -17,8 +17,8 @@ PRIORITIES = ["small", "medium", "large", "lstm", "xgb_simple", "xgb", "ideal"]
 PREDICTION_PRIORITIES = [*PRIORITIES, "order"]
 METHODS = ["combined", "mca", "divergence"]
 # 比較図の設定（ここを書き換えて調整する）
-QUEUE_Y_MAX = 5000  # Y軸の上限
-QUEUE_THRESHOLDS = (4500, 4500, 4500)  # 赤い閾値線・超過回数の集計対象。() で両方無効
+QUEUE_Y_MAX = config.QUEUE_Y_MAX  # Y軸の上限
+QUEUE_THRESHOLDS = config.QUEUE_THRESHOLDS  # 赤い閾値線・超過回数の集計対象。() で両方無効
 
 QUEUE_PANELS = [
     ("small", "Small Window Size"),

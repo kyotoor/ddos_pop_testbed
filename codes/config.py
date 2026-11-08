@@ -161,11 +161,11 @@ NETWORK_INTERFACE = "eth0"
 THRESHOLD_ALPHA = 1
 # Divergence threshold by window size (seconds).
 THRESHOLD_DIVERGENCE = {
-    0.1: 3.0,
-    0.2: 3.0,
-    0.5: 3.0,
-    1.0: 3.0,
-    2.0: 3.0,
+    0.1: 2.0,
+    0.2: 2.0,
+    0.5: 2.0,
+    1.0: 2.0,
+    2.0: 2.0,
     # 4.0: 1.5,
     # 5.0: 1.5,
     # 6.0: 1.5,
@@ -182,10 +182,17 @@ THRESHOLD_MCA = 90
 BYTES_BIN_EDGES = np.array([-np.inf, 50, 56, 60, 64, 68, 72, 76, 80, 100, np.inf])
 FLAGS_BIN_EDGES = np.array([-np.inf, 0.5, 1.5, 2.5, 4.5, 16.5, 17.5, 18.5, 20.5, 24.5, np.inf])
 
-# Attack Scheduler
-ATTACK_START_INDEX = 56345
+# Attack Scheduler 1 day
+ATTACK_START_INDEX = 38523 # XGBRanker
+#ATTACK_START_INDEX = 52461  # LSTM
+
+# Attack Scheduler 3 days　Ranking MAE
+ATTACK_START_INDEX = 38373    # XGBRankerが最も優勢
+# ATTACK_START_INDEX = 52286  # LSTMが最も優勢
+
+
 ASN_LIST = [2516, 3786, 4788, 4800, 9318, 17676, 18403, 45820, 55410, 55836]
-ATTACK_LENGTH = 4 * 24
+ATTACK_LENGTH = 4 * 24 * 1
 TARGET_IP = "192.168.100.111"
 TARGET_PORT = 80
 #INTERVAL = 15 * 60
@@ -194,3 +201,7 @@ TOTAL_DURATION = INTERVAL * ATTACK_LENGTH
 STOP_TIME = TOTAL_DURATION
 INTERVAL_SECOND = TOTAL_DURATION
 ATTACK_SCALE = 10000
+
+# Evaluation
+QUEUE_Y_MAX = 10000
+QUEUE_THRESHOLDS = (4500, 4500, 4500)
