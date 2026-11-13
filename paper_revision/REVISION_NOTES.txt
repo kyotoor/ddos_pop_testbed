@@ -1,37 +1,130 @@
-Revised manuscript: esample.tex
+Revision date: 2026-11-10 (Asia/Tokyo)
 
-The source retains the IPSJ document class, original authors, and citation keys.
-Use esample.tex in the original IPSJ project, or compile main.tex in this folder.
+Deliverables
+------------
+manuscript_body.tex is the revised Introduction-through-Conclusion body.
+It uses the user's pasted manuscript as the source and can be inserted into
+an MDPI document after its front matter. Required packages are listed at the
+top. Original citation keys and scenario figure filenames remain.
 
-Changes:
-- Ten initial candidate lengths are distinguished from five experimental lengths.
-- Ten ASes are assigned to five pairs of ranks; fixed windows are 0.1, 0.5, 2.0 s.
-- Detection matches the current two-sided TAM test OR information score.
-- Queue counts mean outstanding saved flow records, including work in processing.
-- The 4500-record threshold, 5000-record plot/score reference, completed overload
-  episodes, and sample-based normalized queue score are defined separately.
-- Experimental timing, workload description, and compact key parameters match code.
-- Numerical scenario results remain placeholders; CPU profiling values are
-  retained from the original manuscript. No new experiment was run.
-- No forced line breaks are used in prose; paragraphs are kept on single source lines.
+esample.tex retains the existing IPSJ class, authors, acknowledgments, and
+bibliography setup, updates the abstract, and inputs manuscript_body.tex.
+main.tex remains the entry point for this wrapper. The wrapper is not a
+complete MDPI submission template.
 
-Files needed from the original project:
-  ipsj.cls and its required support files
-  ipsjunsrt-e.bst
-  ebibsample.bib
-  figures/system_overview.drawio (3).pdf (optional placeholder until restored)
+Confirmed author instructions
+-----------------------------
+- S1 and S2 each represent 24 historical hours, replayed for 960 seconds.
+- The supplied Queue Risk Scores use full-range AUC, normalized by the common
+  observed maximum across all compared methods within each scenario.
+- The potential-redirection threshold is 6000 saved flow records per AS.
 
-The two supplied queue figures are included in figures/.
+Edits applied
+-------------
+- All 15 remaining figure/table environments use [htbp].
+- Hardware table transposed to Property / Sender / Detector, with wrapping
+  tabularx columns occupying linewidth; tabularx added to the existing wrapper.
+- Middle fixed replaces Uniform middle. Removed unnecessary bold labels,
+  retained mathematical indicators, corrected the CPU table to three columns,
+  and separated S1/S2 labels. Corrected English and duplicate citations.
+- Added the rationale for network-level inspection of Layer-7-like traffic,
+  distinguishing resource management from application-request validation.
+- Updated detector equations to signed TAM, saved minimum/95th-percentile
+  bounds, discrete bin-aligned Renyi divergence in nats, and the OR decision.
+  Removed the obsolete KDE/divergence-1.8.0 description.
+- Updated histogram edges, current 3.0-nat information threshold, 10^4 planned
+  packets/s scale, 50-ms scheduling, ACK-only packets, and chunked-transfer
+  POST versus TCP segmentation details.
+- Replaced clipped-mean/5000 scoring with full AUC and scenario-wide maximum
+  normalization. Plot limits are not integration limits; 6000 is only the
+  operational event threshold.
+- Filled Results and Discussion. All 36 supplied scenario-table values were
+  preserved. Proposed has the lowest adaptive-method queue score in S1;
+  LSTM-based leads in S2. Proposed has fewer completed threshold excursions
+  than both other adaptive strategies in both scenarios.
+- Explained the 2-second fixed window's collection-delay tradeoff without
+  inventing measured response-time benefits or universal superiority.
+- Removed the empty component-detector table. Matched component-only recall
+  and held-out benign false-positive measurements were not provided.
 
-Verification:
-Balanced source structure, unique labels, and resolved internal references were
-checked. The queue-score equation was checked against its clipped-mean identity.
-Compilation was attempted but stopped at missing ipsj.cls; no successful PDF
-compilation or visual layout verification is claimed. Citation keys are unchanged
-from the original source, but bibliographic entries could not be checked without
-the original .bib file.
+Evidence and numerical checks
+-----------------------------
+S2: evaluation_lstm/<priority>/combined/results contains six queue CSVs and
+60 per-IP prediction files. Recalculation reproduces all supplied S2 scores,
+event counts at 6000, and recalls rounded to two decimals. The shared observed
+maximum used for S2 normalization is 78,836 records.
 
-Important experimental limitation:
-The implemented TAM 30th/70th-percentile interval can reject approximately 60%
-of a continuous benign calibration distribution before the OR information test.
-The revised paper identifies held-out false-positive calibration as necessary.
+S1: a complete corresponding raw archive was not available for verification.
+The supplied S1 table was retained as author-provided measurements. No S1
+plots or records were reconstructed from S2 or unrelated experiments.
+
+Saved model bank: md_threshold_0.1.npy contains
+  lower = 0.03245128326399579
+  upper = 0.4632479834486132
+A chunked scan of 28,121,066 training distances confirms the lower bound is
+the minimum and 94.9999975% are below the upper bound. Subsamples for the
+other four active windows agree with 95th-percentile upper bounds. The
+manuscript describes this saved model bank.
+
+Reproducibility issues retained, not silently fixed
+--------------------------------------------------
+1. config.py currently sets THRESHOLD_MCA=90, while the saved model bank uses
+   95th-percentile upper thresholds. Inference loads saved .npy thresholds.
+   Preserve these artifacts or align the generation setting before retraining
+   to reproduce them. This revision did not change experiment code, settings,
+   model files, or measurement results.
+2. With 96 schedule entries, the collector runs for 950 seconds and the sender
+   for 960 seconds. In its last interval, the sender interpolates from the last
+   profile value to the first. This discrepancy is stated in the schedule and
+   limitations sections; author confirmation of nominal 960-second replays
+   does not remove the implementation issue.
+3. Queue sampling is nominally once per second, but scans add overhead and
+   logging continues through queue draining. S2 sample counts are 471, 617,
+   958, 814, 762, 784 for Small, Middle, Large, LSTM, Simple XGBRanker, Proposed.
+   Full AUC weights recorded samples equally, not by wall-clock duration.
+4. Per-run detector/configuration snapshots were not present. The revision
+   combines inspected saved models, current source, author-provided tables,
+   and the confirmed S2 archive. Preserve run snapshots for final publication.
+5. Hardware information is retained from the pasted manuscript, including
+   Debian 13.5 and Intel Core i7 '20 cores'. Verify the OS version and whether
+   this means physical cores or logical processors. Dividing CPU usage by 20
+   does not independently establish the hardware core count.
+6. Prior-study claims and bibliography entries were not independently checked;
+   the original ebibsample.bib was not supplied.
+
+Figure provenance
+-----------------
+- cpu_usage_by_window_length.png: regenerated from the ten supplied CPU-table
+  rows; no CPU experiment was run.
+- packets_count.png: archived S2 Small packet counts; legend upper right in two
+  columns, X tick labels hidden.
+- queue_count_paper.png: archived S2 Proposed queue counts; threshold 6000.
+- queue_comparison_lstm_1.png and queue_threshold_curve_lstm_1.png: regenerated
+  from evaluation_lstm with the current evaluation functions. Labels use the
+  manuscript's names; full-range scores reproduce the S2 table.
+- system_overview.drawio (3).pdf: new vector schematic of the documented
+  workflow. The retained filename does not imply editable draw.io content.
+- queue_comparison_xgb_1.png and queue_threshold_curve_xgb_1.png: S1 assets
+  remain missing and retain their supplied filenames. Restore them from the
+  corresponding S1 run; table aggregates cannot reconstruct the curves.
+- Older generic queue PNGs were retained but not substituted for either scenario.
+
+MDPI layout references
+----------------------
+Official guidance: https://www.mdpi.com/authors/latex
+MDPI-provided template:
+https://www.overleaf.com/latex/templates/mdpi-article-template/fcpwsspfzsph
+The template supports array, tabularx and booktabs. User-requested [htbp]
+placement takes precedence over illustrative [H] examples.
+
+Validation and remaining build inputs
+------------------------------------
+Checked source structure, brace balance, unique labels, internal references,
+float placements, preserved table values, and score arithmetic. Generated
+plots were inspected separately. No TeX engine was available, so a complete
+PDF build and MDPI page-layout verification were not performed.
+
+For the retained IPSJ wrapper, restore ipsj.cls and its support files,
+ipsjunsrt-e.bst, and ebibsample.bib. For MDPI, insert manuscript_body.tex into
+the official journal template with its front matter and bibliography. Both
+routes still require the two S1 figure assets listed above.

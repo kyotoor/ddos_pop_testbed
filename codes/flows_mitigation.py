@@ -118,7 +118,7 @@ def main():
 
     if scheduled:
         windows = load_windows(args.schedule, args.ip)
-        duration = (len(windows) - 1) * config.INTERVAL
+        duration = len(windows) * config.INTERVAL
         print(f"IP: {args.ip}, Schedule: {args.schedule}, Flow Mitigating...")
     else:
         duration = config.INTERVAL_SECOND

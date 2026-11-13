@@ -6,8 +6,8 @@ EVALUATION_ROOT="${EVALUATION_ROOT:-evaluation}"
 
 METHODS=(
     "combined"
-    # "mca"
-    # "divergence"
+    "mca"
+    "divergence"
 )
 
 PRIORITIES=(

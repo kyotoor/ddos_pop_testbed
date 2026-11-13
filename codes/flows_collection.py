@@ -17,7 +17,7 @@ start_time = None
 def main():
     run_start = start_time if start_time is not None else time.time()
     clock_start = time.monotonic() + run_start - time.time()
-    duration = (len(windows) - 1) * config.INTERVAL if windows else stop_time
+    duration = len(windows) * config.INTERVAL if windows else stop_time
     end_time = clock_start + duration
     
     flow_dir = Path(config.FLOWS_DIR) / f"ip_{ip}"
@@ -86,7 +86,7 @@ def main():
         time.sleep(max(0.0, clock_start - time.monotonic()))
         slot = max(0, int((time.monotonic() - clock_start) // config.INTERVAL)) if windows else 0
         if windows:
-            slot = min(slot, len(windows) - 2)
+            slot = min(slot, len(windows) - 1)
         current_window = windows[slot] if windows else window_size
         print(f"IP: {ip}, Slot: {slot}, Window Size: {current_window}", flush=True)
         next_run = max(clock_start, time.monotonic()) + current_window
@@ -119,7 +119,7 @@ def main():
 
             new_slot = max(0, int((now - clock_start) // config.INTERVAL)) if windows else 0
             if windows and new_slot != slot:
-                slot = min(new_slot, len(windows) - 2)
+                slot = min(new_slot, len(windows) - 1)
                 current_window = windows[slot]
                 next_run = clock_start + slot * config.INTERVAL + current_window
                 print(f"IP: {ip}, Slot: {slot}, Window Size: {current_window}", flush=True)

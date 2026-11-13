@@ -161,11 +161,11 @@ NETWORK_INTERFACE = "eth0"
 THRESHOLD_ALPHA = 1
 # Divergence threshold by window size (seconds).
 THRESHOLD_DIVERGENCE = {
-    0.1: 2.0,
-    0.2: 2.0,
-    0.5: 2.0,
-    1.0: 2.0,
-    2.0: 2.0,
+    0.1: 3.0,
+    0.2: 3.0,
+    0.5: 3.0,
+    1.0: 3.0,
+    2.0: 3.0,
     # 4.0: 1.5,
     # 5.0: 1.5,
     # 6.0: 1.5,
@@ -184,10 +184,10 @@ FLAGS_BIN_EDGES = np.array([-np.inf, 0.5, 1.5, 2.5, 4.5, 16.5, 17.5, 18.5, 20.5,
 
 # Attack Scheduler 1 day
 ATTACK_START_INDEX = 38523 # XGBRanker
-#ATTACK_START_INDEX = 52461  # LSTM
+#ATTACK_START_INDEX = 52286 # LSTM
 
 # Attack Scheduler 3 days　Ranking MAE
-ATTACK_START_INDEX = 38373    # XGBRankerが最も優勢
+#ATTACK_START_INDEX = 38373    # XGBRankerが最も優勢
 # ATTACK_START_INDEX = 52286  # LSTMが最も優勢
 
 
@@ -204,4 +204,4 @@ ATTACK_SCALE = 10000
 
 # Evaluation
 QUEUE_Y_MAX = 10000
-QUEUE_THRESHOLDS = (4500, 4500, 4500)
+QUEUE_THRESHOLDS = (6000, 6000, 6000)

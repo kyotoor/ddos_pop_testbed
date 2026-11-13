@@ -10,9 +10,18 @@ output/
 results/
 checkpoint.bin
 figures/
+!paper_revision/figures/
+paper_revision/figures/*
+!paper_revision/figures/cpu_usage_by_window_length.png
+!paper_revision/figures/packets_count.png
+!paper_revision/figures/queue_count_paper.png
+!paper_revision/figures/queue_*_1.png
+!paper_revision/figures/*.pdf
 priority/
 evaluation/
 backup/detection_model/
+evaluation_lstm/
+evaluation_xgb/
 
 # Virtual environments
 .venv

@@ -38,6 +38,8 @@ for ip in config.PRIVATE_IP_LIST:
     plt.close()
     
 # packets figure
+PACKETS_X_LIM = (0, 500)  # 時刻順のインデックス範囲（0始まり・両端を含む）。例: (100, 500)。Noneは自動。
+PACKETS_Y_LIM = (0, 800)  # Y軸の範囲。例: (0, 10000)。Noneは自動。
 dir_pakets_path = config.AMOUNT_PACKETS_DIR
 out_packets_path = config.FIGURES_PACKETS_DIR + "packets_count.png"
 history_packets = []
@@ -62,9 +64,11 @@ for ip in ips:
 
 plt.xlabel("Time")
 plt.ylabel("Packets Count")
-plt.legend()
+plt.xlim(*(times[index] if index is not None else None for index in PACKETS_X_LIM))
+plt.ylim(*PACKETS_Y_LIM)
+plt.legend(loc="upper right", ncol=2)
 plt.grid()
-plt.xticks(rotation = 45)
+plt.tick_params(axis="x", labelbottom=False)
 plt.tight_layout()
 plt.savefig(out_packets_path, dpi = 150)
 plt.close()

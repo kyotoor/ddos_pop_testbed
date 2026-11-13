@@ -209,7 +209,8 @@ def save_queue_comparison(method, output):
 
 
 def save_threshold_curve(datasets, output):
-    max_value = 5000
+    max_value = 5000  # グラフの表示範囲のみ。
+    auc_max_value = max(float(np.max(values)) for _, values in datasets)
 
     thresholds = np.arange(max_value, -1, -1)  # 閾値をmax_valueから0へ1ずつ下げる
     fig, ax = plt.subplots(figsize=(6, 6), layout="constrained")
@@ -218,9 +219,10 @@ def save_threshold_curve(datasets, output):
         # CSVごとに「閾値以上の個数 ÷ 全観測数 × 100」を計算する。
         counts = values.size - np.searchsorted(np.sort(values), thresholds, side="left")
         percentages = counts / values.size * 100
-        # 降順の閾値と where="post" の階段に合わせて、各区間の面積を足す。
-        auc = float(np.sum(percentages[:-1] * (thresholds[:-1] - thresholds[1:])))
-        normalized_auc = auc / (max_value * 100)
+        # 非負のキュー長では、閾値0〜全域の超過率の積分は平均キュー長×100。
+        # 表示範囲外も含め、全データ共通の最大値で正規化する。
+        auc = float(np.mean(values)) * 100
+        normalized_auc = auc / (auc_max_value * 100) if auc_max_value > 0 else 0.0
         rows.append((label, f"{auc:,.6f}", f"{normalized_auc:.6f}"))
         ax.step(thresholds, percentages,
                 where="post", label=label, linewidth=2)
@@ -228,12 +230,13 @@ def save_threshold_curve(datasets, output):
     print_table(
         "Queue threshold AUC", ("Dataset", "AUC", "Normalized AUC"), rows,
         numeric_columns=(1, 2),
-        note="Queue observations >= threshold; thresholds range from 5,000 to 0.",
+        note=(f"Full AUC: thresholds 0 to {auc_max_value:,.6g}, percentages 0 to 100; "
+              "independent of plot limits. Normalized by the shared maximum queue value x 100."),
     )
-    ax.set(xlim=(max_value, 0), ylim=(0, 100), xlabel="Threshold",
+    ax.set(xlim=(max_value, 0), ylim=(0, 50), xlabel="Threshold",
            ylabel="Queue observations at or above threshold")
     ax.set_xticks(range(0, max_value + 1, 1000))
-    ax.set_yticks(range(0, 101, 10))
+    ax.set_yticks(range(0, 51, 10))
     ax.yaxis.set_major_formatter(PercentFormatter(xmax=100, decimals=0))
     ax.grid(alpha=0.3)
     ax.legend(loc="upper left")
