@@ -1,19 +1,6 @@
 #!/bin/bash
 
-# WINDOW_SIZE_LIST=(
-#     "0.1"
-#     "0.2"
-#     "0.5"
-#     "1.0"
-#     "2.0"
-#     "4.0"
-#     "5.0"
-#     "6.0"
-#     "8.0"
-#     "10.0"
-# )
-
-PRIVATE_IP_LIST=(
+export PRIVATE_IP_LIST=(
     "192.168.100.101"
     "192.168.100.102"
     "192.168.100.103"
@@ -26,10 +13,27 @@ PRIVATE_IP_LIST=(
     "192.168.100.110"
 )
 
-TIME=$(date +"%Y%m%d_%H%M%S")
-RECORD_INTERVAL=1.0
+export TIME=$(date +"%Y%m%d_%H%M%S")
+export RECORD_INTERVAL=1.0
+export EVALUATION_ROOT="evaluation"
+export FLOWS_DIR="output/flows"
+export QUEUE_COUNT_CSV="results/queue/queue_count.csv"
+export ATTACK_LOG_DIR="results/attack/${TIME}"
+mkdir -p "$ATTACK_LOG_DIR"
 
+export METHODS=(
+    "combined"
+    # "mca"
+    # "divergence"
+)
 
-
-#WINDOW_SCHEDULE="${WINDOW_SCHEDULE:-output/priority_scheduler/window_schedule.pkl}"
-WINDOW_SCHEDULE="output/priority_scheduler/window_schedule_${PRIORITY}.pkl"
+export PRIORITIES=(
+    "small"
+    "medium"
+    # "large"
+    # "xgb"
+    # "lstm"
+    # "xgb_simple"
+    # "ideal"
+    # "order"
+)

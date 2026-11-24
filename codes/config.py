@@ -111,12 +111,6 @@ PRIVATE_IP_LIST = [
     "192.168.100.110"
 ]
 
-# Keep randomized SYN sources attributable to their original logical AS.
-SYN_SOURCE_NETWORK_BY_IP = {
-    ip: f"198.18.{index}.0/24"
-    for index, ip in enumerate(PRIVATE_IP_LIST, start=1)
-}
-
 # Cloudflare ASN assigned to each attack source
 CLOUDFLARE_ASN_BY_IP = {
     "192.168.100.101": 2516,
@@ -157,7 +151,7 @@ for priority in PRIORITIES:
             if not os.path.exists(EVALUATION_DIR + f"{priority}/{method}/"):
                 os.makedirs(EVALUATION_DIR + f"{priority}/{method}/")
 
-NETWORK_INTERFACE = "eth0"
+NETWORK_INTERFACE = "eth1"
 THRESHOLD_ALPHA = 1
 # Divergence threshold by window size (seconds).
 THRESHOLD_DIVERGENCE = {
@@ -192,16 +186,20 @@ ATTACK_START_INDEX = 38523 # XGBRanker
 
 
 ASN_LIST = [2516, 3786, 4788, 4800, 9318, 17676, 18403, 45820, 55410, 55836]
-ATTACK_LENGTH = 4 * 24 * 1
+# ATTACK_LENGTH = 4 * 24 * 1
+ATTACK_LENGTH = 12
 TARGET_IP = "192.168.100.111"
 TARGET_PORT = 80
 #INTERVAL = 15 * 60
-INTERVAL = 10
+INTERVAL = 3
 TOTAL_DURATION = INTERVAL * ATTACK_LENGTH
 STOP_TIME = TOTAL_DURATION
 INTERVAL_SECOND = TOTAL_DURATION
 ATTACK_SCALE = 10000
 
 # Evaluation
-QUEUE_Y_MAX = 10000
-QUEUE_THRESHOLDS = (6000, 6000, 6000)
+QUEUE_Y_MAX = 11000
+QUEUE_THRESHOLDS = (10000, 10000)
+
+PACKETS_X_LIM = (0, 20)
+PACKETS_Y_LIM = (0, 800)

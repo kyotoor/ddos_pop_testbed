@@ -38,8 +38,8 @@ for ip in config.PRIVATE_IP_LIST:
     plt.close()
     
 # packets figure
-PACKETS_X_LIM = (0, 500)  # 時刻順のインデックス範囲（0始まり・両端を含む）。例: (100, 500)。Noneは自動。
-PACKETS_Y_LIM = (0, 800)  # Y軸の範囲。例: (0, 10000)。Noneは自動。
+PACKETS_X_LIM = config.PACKETS_X_LIM  # 時刻順のインデックス範囲（0始まり・両端を含む）。例: (100, 500)。Noneは自動。
+PACKETS_Y_LIM = config.PACKETS_Y_LIM  # Y軸の範囲。例: (0, 10000)。Noneは自動。
 dir_pakets_path = config.AMOUNT_PACKETS_DIR
 out_packets_path = config.FIGURES_PACKETS_DIR + "packets_count.png"
 history_packets = []

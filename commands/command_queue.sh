@@ -1,11 +1,11 @@
 #!/bin/bash
 source commands/config.sh
 
-DIR="output/flows"
-OUTPUT="results/queue/queue_count.csv"
+# START_TIME="${START_TIME:-$(date +%s)}"
 
-exec uv run codes/flows_queue_counter.py \
-    --dir "$DIR" \
-    --output "$OUTPUT" \
+uv run codes/flows_queue_counter.py \
+    --dir "$FLOWS_DIR" \
+    --output "$QUEUE_COUNT_CSV" \
     --interval "$RECORD_INTERVAL" \
+    --start-time "$START_TIME" \
     --ips "${PRIVATE_IP_LIST[@]}"

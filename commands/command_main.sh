@@ -1,7 +1,9 @@
 #!/bin/bash
-set -e
-echo "Priority: $PRIORITY"
 source commands/config.sh
+
+# set -e
+# echo "Priority: $PRIORITY"
+# source commands/config.sh
 
 /bin/bash commands/command_schedule.sh
 
@@ -16,22 +18,27 @@ cleanup() {
 
 trap cleanup EXIT
 
+# Synchronize the start time
 setsid /bin/bash commands/command_collection.sh &
 PID_COLLECTION=$!
 PIDS+=("$PID_COLLECTION")
 
+# Synchronize the start time
 setsid /bin/bash commands/command_mitigation.sh &
 PID_MITIGATION=$!
 PIDS+=("$PID_MITIGATION")
 
+# Synchronize the start time
 setsid /bin/bash commands/command_queue.sh &
 PID_QUEUE=$!
 PIDS+=("$PID_QUEUE")
 
+# Synchronize the start time
 setsid uv run codes/packets_counter.py --start-time "$START_TIME" &
 PID_COUNTER=$!
 PIDS+=("$PID_COUNTER")
 
+# Synchronize the start time
 setsid /bin/bash commands/command_attack.sh &
 PID_ATTACK=$!
 PIDS+=("$PID_ATTACK")
@@ -53,4 +60,4 @@ kill -- "-$PID_QUEUE" 2>/dev/null || true
 wait "$PID_QUEUE" 2>/dev/null || true
 PIDS=()
 
-echo "All processes finished."
+echo "All processes finished for ${PRIORITY} with ${METHOD}."

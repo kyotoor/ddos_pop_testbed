@@ -63,14 +63,9 @@ def main():
             finally:
                 q.task_done()
 
-    source_filter = f"src host {ip}"
-    syn_source_network = config.SYN_SOURCE_NETWORK_BY_IP.get(ip)
-    if syn_source_network is not None:
-        source_filter += f" or src net {syn_source_network}"
-
     sniffer = AsyncSniffer(
         iface = network_interface,
-        filter= f"({source_filter}) and (tcp or udp)",
+        filter = f"src host {ip} and (tcp or udp)",
         prn = packet_handler,
         store = False,
         started_callback = ready.set,

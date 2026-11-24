@@ -3,12 +3,10 @@ import argparse
 import hashlib
 import json
 import random
-import subprocess
 import time
 import math
 import config
 import pickle
-from ipaddress import ip_network
 
 random.seed(43)
 
@@ -40,10 +38,6 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--source-ip", help="Local IPv4 address to send from")
 parser.add_argument("--start-time", type=float, help="Shared experiment start (Unix timestamp)")
 parser.add_argument(
-    "--attack-mode", choices=("flow", "syn"), default="flow",
-    help="flow: existing flow traffic; syn: randomized source IP/port SYN flood",
-)
-parser.add_argument(
     "--flow-pattern", choices=("interleaved", "clustered"), default="interleaved",
     help="flow packet order: alternate flows or emit 8-16 consecutive packets per flow",
 )
@@ -51,15 +45,11 @@ args = parser.parse_args()
 source_ip = args.source_ip
 if args.start_time is not None and not math.isfinite(args.start_time):
     parser.error("--start-time must be finite")
-if args.attack_mode == "syn" and args.flow_pattern != "interleaved":
-    parser.error("--flow-pattern clustered requires --attack-mode flow")
-if args.attack_mode == "syn" and source_ip not in config.SYN_SOURCE_NETWORK_BY_IP:
-    parser.error("SYN mode requires --source-ip from config.PRIVATE_IP_LIST")
 if args.flow_pattern == "clustered":
     PACKETS_PER_TURN_RANGE = (8, 16)
 
 print(
-    f"Sending {args.attack_mode} traffic from {source_ip} to {TARGET_IP}:{TARGET_PORT} "
+    f"Sending flow traffic from {source_ip} to {TARGET_IP}:{TARGET_PORT} "
     f"flow_pattern={args.flow_pattern}",
     flush=True,
 )
@@ -168,26 +158,6 @@ def flow_packets():
                     )
 
 
-def syn_packets():
-    # Keep the logical AS identifiable while randomizing each packet's source.
-    network = ip_network(config.SYN_SOURCE_NETWORK_BY_IP[source_ip])
-    rng = random.Random(f"43:syn:{source_ip}")
-    while True:
-        yield (
-            IP(
-                src=str(network.network_address + rng.randrange(1, network.num_addresses - 1)),
-                dst=TARGET_IP,
-            )
-            / TCP(
-                sport=rng.randint(1024, 65535),
-                dport=TARGET_PORT,
-                flags="S",
-                seq=rng.getrandbits(32),
-                ack=0,
-            )
-        )
-
-
 def scheduled_packet_counts():
     """Build a time-indexed workload independent of the sender's execution speed."""
     fractional_packets = 0.0
@@ -218,7 +188,7 @@ def send_scheduled(packets, start_epoch):
     planned_packets = sum(count for _, _, count in schedule)
     trace_metadata = {
         "source_ip": source_ip, "target": [TARGET_IP, TARGET_PORT],
-        "mode": args.attack_mode, "seed": 43, "schedule": schedule,
+        "mode": "flow", "seed": 43, "schedule": schedule,
         "flow_config": {
             "version": FLOW_TRAFFIC_VERSION,
             "flows": FLOWS_PER_IP_RANGE, "start_port": START_PORT,
@@ -226,7 +196,6 @@ def send_scheduled(packets, start_epoch):
             "segment_sizes": SEGMENT_SIZE_RANGES, "size_profiles": SEGMENT_SIZE_PROFILES,
             "ack_probabilities": ACK_ONLY_PROBABILITIES, "packets_per_turn": PACKETS_PER_TURN_RANGE,
         },
-        "syn_network": config.SYN_SOURCE_NETWORK_BY_IP.get(source_ip),
     }
     if args.flow_pattern != "interleaved":
         trace_metadata["flow_pattern"] = args.flow_pattern
@@ -262,7 +231,7 @@ def send_scheduled(packets, start_epoch):
         time.sleep(max(0.0, start_clock + TOTAL_DURATION - time.monotonic()))
     finally:
         print(
-            f"Traffic summary: source={source_ip} trace_id={trace_id} mode={args.attack_mode} "
+            f"Traffic summary: source={source_ip} trace_id={trace_id} mode=flow "
             f"flow_pattern={args.flow_pattern} "
             f"planned_packets={planned_packets} sent_packets={sent_packets} "
             f"expired_packets={expired_packets} overrun_batches={overrun_batches}",
@@ -270,6 +239,6 @@ def send_scheduled(packets, start_epoch):
         )
 
 
-packets = syn_packets() if args.attack_mode == "syn" else flow_packets()
+packets = flow_packets()
 start_time = args.start_time if args.start_time is not None else time.time()
 send_scheduled(packets, start_time)
