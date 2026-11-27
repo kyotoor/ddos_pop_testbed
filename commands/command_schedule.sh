@@ -1,6 +1,4 @@
 #!/bin/bash
-set -e
-
 source commands/config.sh
 
 for IP in "${PRIVATE_IP_LIST[@]}"; do

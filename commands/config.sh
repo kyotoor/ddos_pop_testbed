@@ -18,14 +18,6 @@ export RECORD_INTERVAL=1.0
 export EVALUATION_ROOT="evaluation"
 export FLOWS_DIR="output/flows"
 export QUEUE_COUNT_CSV="results/queue/queue_count.csv"
-export ATTACK_LOG_DIR="results/attack/${TIME}"
-mkdir -p "$ATTACK_LOG_DIR"
-
-export METHODS=(
-    "combined"
-    # "mca"
-    # "divergence"
-)
 
 export PRIORITIES=(
     "small"

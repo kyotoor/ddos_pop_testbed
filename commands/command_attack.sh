@@ -7,7 +7,7 @@ for IP in "${PRIVATE_IP_LIST[@]}"; do
     (
         ssh -i ~/.ssh/id_rsa ryosuke@$IP \
             "cd /tmp && sudo python3 - --source-ip '$IP' --start-time '$START_TIME'" \
-            < codes/attack.py > "$ATTACK_LOG_DIR/ip_${IP}.log" 2>&1
+            < codes/attack.py > /dev/null 2>&1
     ) &
     PIDS+=("$!")
 done

@@ -1,7 +1,6 @@
 #!/bin/bash
 source commands/config.sh
 
-# START_TIME="${START_TIME:-$(date +%s)}"
 PIDS=()
 
 for i in "${!PRIVATE_IP_LIST[@]}"; do

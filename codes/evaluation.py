@@ -14,7 +14,7 @@ from matplotlib.ticker import MaxNLocator, PercentFormatter
 import numpy as np
 
 FOLDER = Path(__file__).resolve().parent
-EVALUATION_DIR = FOLDER.parent / "evaluation_xgb"
+EVALUATION_DIR = FOLDER.parent / "evaluation"
 PRIORITIES = ["small", "medium", "large", "lstm", "xgb_simple", "xgb", "ideal"]
 PREDICTION_PRIORITIES = [*PRIORITIES, "order"]
 METHODS = ["combined", "mca", "divergence"]
@@ -151,12 +151,13 @@ def print_queue_excursions(datasets):
 
 # 検出結果の読み込みとRecallの集計
 def load_prediction_counts(directory):
-    """predictionの全IPの「総フロー数 検出フロー数」を合算する。"""
+    """predictionの「総フロー数 検出フロー数」を全IP合計とIP別で返す。"""
     paths = sorted(directory.glob("ip_*.txt"))
     if not paths:
         raise FileNotFoundError(f"{directory}: no prediction files found.")
     total = 0
     detected = 0
+    ip_counts = {}
     for path in paths:
         try:
             counts = path.read_text(encoding = "utf-8-sig").split()
@@ -167,7 +168,8 @@ def load_prediction_counts(directory):
             raise ValueError(f"{path}: expected 0 <= detected flows <= total flows.")
         total += flow_count
         detected += detected_count
-    return total, detected
+        ip_counts[path.stem.removeprefix("ip_")] = (flow_count, detected_count)
+    return total, detected, ip_counts
 
 
 def print_prediction_recalls(evaluation_dir = None):
@@ -177,11 +179,18 @@ def print_prediction_recalls(evaluation_dir = None):
         evaluation_dir = EVALUATION_DIR
 
     rows = []
+    ip_rows = []
     for priority in PREDICTION_PRIORITIES:
+        joint_directory = evaluation_dir / priority / "combined" / "results" / "prediction"
+        joint_run = any((joint_directory / method).is_dir() for method in METHODS)
         for method in METHODS:
-            directory = evaluation_dir / priority / method / "results" / "prediction"
+            if joint_run:
+                # Read all methods from the same run, even if one result is missing.
+                directory = joint_directory / method
+            else:
+                directory = evaluation_dir / priority / method / "results" / "prediction"
             try:
-                total, detected = load_prediction_counts(directory)
+                total, detected, ip_counts = load_prediction_counts(directory)
             except FileNotFoundError:
                 rows.append((priority, method, "N/A", "N/A", "N/A", "N/A", "No prediction files"))
                 continue
@@ -192,11 +201,25 @@ def print_prediction_recalls(evaluation_dir = None):
                 missed = total - detected
                 rows.append((priority, method, f"{recall:.6f}", f"{recall:.2%}",
                              f"{detected:,}", f"{missed:,}", "OK"))
+            for ip, (flow_count, detected_count) in ip_counts.items():
+                if flow_count == 0:
+                    ip_rows.append((priority, method, ip, "N/A", "N/A", "0", "0", "Total flows = 0"))
+                else:
+                    recall = detected_count / flow_count
+                    missed = flow_count - detected_count
+                    ip_rows.append((priority, method, ip, f"{recall:.6f}", f"{recall:.2%}",
+                                    f"{detected_count:,}", f"{missed:,}", "OK"))
     print_table(
         "Detection recall (all methods)",
         ("Priority", "Method", "Recall", "Recall (%)", "TP", "FN", "Status"), rows,
         numeric_columns = (2, 3, 4, 5),
         note = "Recall = TP / (TP + FN); attack-only flow counts are summed across IPs.",
+    )
+    print_table(
+        "Detection recall by IP (all methods)",
+        ("Priority", "Method", "IP", "Recall", "Recall (%)", "TP", "FN", "Status"), ip_rows,
+        numeric_columns = (3, 4, 5, 6),
+        note = "Recall = TP / (TP + FN); each row uses attack-only flow counts for one IP.",
     )
 
 

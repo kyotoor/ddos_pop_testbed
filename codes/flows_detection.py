@@ -163,14 +163,20 @@ def detection_model(pred_stat, pred_info, threshold, method, window_size):
     
     info_detection_binary = (pred_info > config.THRESHOLD_DIVERGENCE[window_size]).astype(int)
 
-    if method == "combined":
+    if method == "all":
+        return {
+            "combined": np.logical_or(md_detection_binary, info_detection_binary).astype(int),
+            "mca": md_detection_binary,
+            "divergence": info_detection_binary,
+        }
+    elif method == "combined":
         pred = np.logical_or(md_detection_binary, info_detection_binary).astype(int)
     elif method == "mca":
         pred = md_detection_binary
     elif method == "divergence":
         pred = info_detection_binary
     else:
-        raise ValueError(f"Invalid method: {method}. Choose from 'combined', 'mca', or 'divergence'.")
+        raise ValueError(f"Invalid method: {method}. Choose from 'combined', 'mca', 'divergence', or 'all'.")
 
     return pred
 

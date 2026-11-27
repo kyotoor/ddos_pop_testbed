@@ -60,12 +60,12 @@ with open(path, "rb") as file:
     profile = pickle.load(file)["values"]
 
 profile = [x * ATTACK_SCALE for x in profile]
-if not profile or not all(math.isfinite(value) and value >= 0 for value in profile):
-    parser.error("The attack schedule must contain finite, non-negative rates")
-if not math.isfinite(INTERVAL) or INTERVAL <= 0:
-    parser.error("config.INTERVAL must be finite and positive")
-if not math.isfinite(TOTAL_DURATION) or TOTAL_DURATION < 0:
-    parser.error("config.TOTAL_DURATION must be finite and non-negative")
+# if not profile or not all(math.isfinite(value) and value >= 0 for value in profile):
+#     parser.error("The attack schedule must contain finite, non-negative rates")
+# if not math.isfinite(INTERVAL) or INTERVAL <= 0:
+#     parser.error("config.INTERVAL must be finite and positive")
+# if not math.isfinite(TOTAL_DURATION) or TOTAL_DURATION < 0:
+#     parser.error("config.TOTAL_DURATION must be finite and non-negative")
 
 def flow_packets():
     # IPごとに異なるパターンを、同じseedで再現できるようにする。
@@ -202,12 +202,12 @@ def send_scheduled(packets, start_epoch):
     trace_id = hashlib.sha256(json.dumps(trace_metadata, sort_keys=True).encode()).hexdigest()[:16]
     start_clock = time.monotonic() + start_epoch - time.time()
     sent_packets = expired_packets = overrun_batches = 0
-    print(
-        f"Traffic schedule: source={source_ip} trace_id={trace_id} seed=43 unit=packets/s "
-        f"step={SEND_INTERVAL:.3f}s duration={TOTAL_DURATION:g}s "
-        f"planned_packets={planned_packets} flow_pattern={args.flow_pattern}",
-        flush=True,
-    )
+    # print(
+    #     f"Traffic schedule: source={source_ip} trace_id={trace_id} seed=43 unit=packets/s "
+    #     f"step={SEND_INTERVAL:.3f}s duration={TOTAL_DURATION:g}s "
+    #     f"planned_packets={planned_packets} flow_pattern={args.flow_pattern}",
+    #     flush=True,
+    # )
     try:
         for elapsed, slot_duration, count in schedule:
             scheduled = start_clock + elapsed
@@ -230,13 +230,14 @@ def send_scheduled(packets, start_epoch):
         # Zero-rate schedules still honor the full experiment duration.
         time.sleep(max(0.0, start_clock + TOTAL_DURATION - time.monotonic()))
     finally:
-        print(
-            f"Traffic summary: source={source_ip} trace_id={trace_id} mode=flow "
-            f"flow_pattern={args.flow_pattern} "
-            f"planned_packets={planned_packets} sent_packets={sent_packets} "
-            f"expired_packets={expired_packets} overrun_batches={overrun_batches}",
-            flush=True,
-        )
+        pass
+        # print(
+        #     f"Traffic summary: source={source_ip} trace_id={trace_id} mode=flow "
+        #     f"flow_pattern={args.flow_pattern} "
+        #     f"planned_packets={planned_packets} sent_packets={sent_packets} "
+        #     f"expired_packets={expired_packets} overrun_batches={overrun_batches}",
+        #     flush=True,
+        # )
 
 
 packets = flow_packets()

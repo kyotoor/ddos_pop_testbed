@@ -5,7 +5,6 @@ import flows_detection
 import argparse
 import pickle
 from concurrent.futures import ProcessPoolExecutor
-from itertools import repeat
 from pathlib import Path
 from window_schedule import load_windows
 import numpy as np
@@ -36,7 +35,7 @@ def init_worker(window_size):
     loaded_window_size = window_size
 
 
-def process_file(file_path, method):
+def process_file(file_path):
     file_path = Path(file_path)
     window_size = float(file_path.parent.name.removeprefix("window_"))
     if loaded_window_size != window_size:
@@ -80,22 +79,22 @@ def process_file(file_path, method):
         flags_reference_profile
     )
 
-    pred = flows_detection.detection_model(
+    predictions = flows_detection.detection_model(
         pred_stat,
         pred_info,
-        #sigma,
-        #mean,
         threshold,
-        method,
+        "all",
         window_size
-        #config.THRESHOLD_ALPHA
     )
+    total = predictions["combined"].size
+    detected = {
+        method: int(np.count_nonzero(pred))
+        for method, pred in predictions.items()
+    }
 
     file_path.unlink()
 
-    #print(pred)
-
-    return pred
+    return total, detected
 
 def main():
     parser = argparse.ArgumentParser()
@@ -130,7 +129,7 @@ def main():
     with ProcessPoolExecutor(max_workers = 20) as pool:
         output_path = config.PREDICTION_DIR + f"ip_{args.ip}.txt"
         pred_num = 0
-        pred_normal = 0
+        detected_counts = {method: 0 for method in config.DETECTION_METHODS}
 
         while True:
             # Check the marker first: once present, the collector cannot add files.
@@ -143,17 +142,20 @@ def main():
 
             files = sorted(path.glob("window_*/*.pkl"))
             if files:
-                result = list(pool.map(process_file, files, repeat(method)))
-                #print(result)
-                #print(type(result), len(result), sum(result))
-                flat_array = np.concatenate(result)
-
-                pred_num = pred_num + int(flat_array.size)
-                pred_normal = pred_normal + int(flat_array.sum()) 
-                #print(result)
+                for total, detected in pool.map(process_file, files):
+                    pred_num += total
+                    for detection_method, count in detected.items():
+                        detected_counts[detection_method] += count
             elif time.time() >= end_time and collection_done:
+                # Keep the selected method's existing output format.
                 with open(output_path, 'w', encoding='utf-8') as f:
-                    f.write(f"{pred_num} {pred_normal}")
+                    f.write(f"{pred_num} {detected_counts[method]}")
+                for detection_method, count in detected_counts.items():
+                    directory = Path(config.PREDICTION_DIR) / detection_method
+                    directory.mkdir(parents = True, exist_ok = True)
+                    (directory / f"ip_{args.ip}.txt").write_text(
+                        f"{pred_num} {count}", encoding = "utf-8"
+                    )
                 break
             else:
                 time.sleep(0.01)
